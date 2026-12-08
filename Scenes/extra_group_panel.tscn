@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://drlhfrk4ii6a7"]
+
+[ext_resource type="Script" uid="uid://dodgka7iwyt1e" path="res://Scripts/extra_group_panel.gd" id="1_00lw8"]
+
+[node name="ExtraGroupPanel" type="PanelContainer" unique_id=684516997]
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("1_00lw8")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=844301212]
+layout_mode = 2
+
+[node name="OptionButton" type="OptionButton" parent="HBoxContainer" unique_id=846154615]
+layout_mode = 2
+selected = 0
+item_count = 3
+popup/item_0/text = "Type..."
+popup/item_0/id = 0
+popup/item_1/text = "Death"
+popup/item_1/id = 1
+popup/item_2/text = "Knockback"
+popup/item_2/id = 2
+
+[node name="LineEdit" type="LineEdit" parent="HBoxContainer" unique_id=1824001053]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Name..."
+
+[connection signal="item_selected" from="HBoxContainer/OptionButton" to="." method="_on_option_button_item_selected"]
+[connection signal="text_submitted" from="HBoxContainer/LineEdit" to="." method="_on_line_edit_text_submitted"]

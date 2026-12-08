@@ -6,22 +6,22 @@ var enet = ENetMultiplayerPeer.new()
 #const letters = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"]
 
 func host():
-	Globals.isMultiplayer = true
+	Globals.is_multiplayer = true
 	enet.create_server(PORT)
 	Globals.multiplayer.multiplayer_peer = enet
-	Globals.playerRef.queue_free()
-	Globals.playerRef = null
+	Globals.player_ref.queue_free()
+	Globals.player_ref = null
 	addPlayer(Globals.multiplayer.get_unique_id())
 	return upnp_setup()
 
 func join(ip:String) -> void:
-	Globals.isMultiplayer = true
+	Globals.is_multiplayer = true
 	enet.create_client(ip, PORT)
 	Globals.multiplayer.multiplayer_peer = enet
 	await Globals.multiplayer.connected_to_server
 	rpc_id(1,"addPlayer",Globals.multiplayer.get_unique_id())
-	Globals.playerRef.queue_free()
-	Globals.playerRef = null
+	Globals.player_ref.queue_free()
+	Globals.player_ref = null
 
 func upnp_setup():
 	var upnp = UPNP.new()
@@ -43,4 +43,4 @@ func upnp_setup():
 func addPlayer(id:int) -> void:
 	var instance = load("res://Scenes/player.tscn").instantiate()
 	instance.name = str(id)
-	Globals.gridRef.get_parent().add_child(instance)
+	Globals.grid_ref.get_parent().add_child(instance)

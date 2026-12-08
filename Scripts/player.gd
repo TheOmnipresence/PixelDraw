@@ -26,7 +26,7 @@ var savedVelocity : Vector3
 var previousPos:Vector3
 
 func _enter_tree() -> void:
-	if Globals.isMultiplayer:
+	if Globals.is_multiplayer:
 		set_multiplayer_authority(str(name).to_int())
 		if not is_multiplayer_authority():
 			return
@@ -34,34 +34,34 @@ func _enter_tree() -> void:
 		camera.position = Vector3(0,0.414,-0.339)
 		add_child(camera)
 	
-	Globals.playerRef = self
+	Globals.player_ref = self
 
 func _ready() -> void:
-	if (not is_multiplayer_authority()) and Globals.isMultiplayer: return
+	if (not is_multiplayer_authority()) and Globals.is_multiplayer: return
 	
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	
-	if not Globals.isMultiplayer:
+	if not Globals.is_multiplayer:
 		$BoxSprite.visible = false
 	
-	position = Globals.respawnPoint
+	position = Globals.respawn_point
 	
 	for i in Globals.VARS_TO_SAVE:
 		Globals.set(i,Globals.get(i))
 	
-	if Globals.isArchipelago:
-		if not Archipelago.conn.deathlink.is_connected(Globals.recieveDeathlink): Archipelago.conn.deathlink.connect(Globals.recieveDeathlink)
+	if Globals.is_archipelago:
+		if not Archipelago.conn.deathlink.is_connected(Globals.receive_deathlink): Archipelago.conn.deathlink.connect(Globals.receive_deathlink)
 	
 	Globals.player_ready.emit()
 
 func _physics_process(delta: float) -> void:
-	if (not is_multiplayer_authority()) and Globals.isMultiplayer: return
-	
+	if (not is_multiplayer_authority()) and Globals.is_multiplayer: return
+	#if velocity: print(velocity)
 	velocity += savedVelocity
 	savedVelocity = Vector3.ZERO
 	
-	if round(position) != round(previousPos) and Globals.cameraRef.get_node("HUD/SetupTab/MinimapContainer").visible:
-		Globals.cameraRef.updateMinimap(Vector2i(roundi(position.x),roundi(position.z)))
+	if round(position) != round(previousPos) and Globals.camera_ref.get_node("HUD/SetupTab/MinimapContainer").visible:
+		Globals.camera_ref.updateMinimap(Vector2i(roundi(position.x),roundi(position.z)))
 	
 	var joystick_axis = Input.get_vector("look_left", "look_right", "look_up", "look_down") * 0.02
 	if joystick_axis.length() > 0:
@@ -79,7 +79,7 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("plr_jump"):
 		velocity.y = JUMP_VELOCITY / multipliers.gravity.value
 	
-	if position.y < -Globals.maxHeight:
+	if position.y < -Globals.MAX_HEIGHT:
 		Globals.reset()
 	
 	var input_dir := Input.get_vector("plr_left", "plr_right", "plr_up", "plr_down")
@@ -92,13 +92,13 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0, SPEED / 60)
 	
 	if has_node("OmniLight3D"):
-		$OmniLight3D.visible = Globals.currentTool == Globals.tools.BULB
+		$OmniLight3D.visible = Globals.current_tool == Globals.Tools.BULB
 	
 	if sitting:
 		velocity = Vector3.ZERO
 	
 	if Input.is_action_just_pressed("unstuck"):
-		position.y = Globals.maxHeight + 10
+		position.y = Globals.MAX_HEIGHT + 10
 	
 	previousPos = position
 	
@@ -113,7 +113,7 @@ func _process(_delta: float) -> void:
 var _camera_rotation_x := 0.0
 
 func _input(event):
-	if (not is_multiplayer_authority()) and Globals.isMultiplayer: return
+	if (not is_multiplayer_authority()) and Globals.is_multiplayer: return
 	
 	if event is InputEventMouseMotion:
 		# Rotate the pivot horizontally (yaw)
@@ -168,15 +168,15 @@ func processStatuses() -> void:
 	for status in statuses:
 		match status.status:
 			Globals.allStatuses.SPEED:
-				Globals.gridRef.multiplyAttribute("speed",["*",1.1],3)
+				Globals.grid_ref.multiply_attribute("speed",["*",1.1],3)
 
-func takeKnockback(knockback: Variant, cause := "%s was hit by an enemy", send_knockbacklink := true, move_player := true) -> void:
+func take_knockback(knockback: Variant, cause := "%s was hit by an enemy", send_knockbacklink := true, move_player := true) -> void:
 	if move_player:
 		if typeof(knockback) == TYPE_INT:
-			savedVelocity = -((position - (Globals.respawnPoint)).normalized() * 20 * knockback * multipliers.knockback.value)
+			savedVelocity = -((position - (Globals.respawn_point)).normalized() * 20 * knockback * multipliers.knockback.value)
 			savedVelocity.y *= -1
 		elif typeof(knockback) == TYPE_VECTOR3:
 			savedVelocity = knockback
 	
-	if Globals.isArchipelago and send_knockbacklink:
+	if Globals.is_archipelago and send_knockbacklink:
 		Globals.send_knockbacklink(savedVelocity, cause)

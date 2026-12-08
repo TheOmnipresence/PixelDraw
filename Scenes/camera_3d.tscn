@@ -1951,6 +1951,10 @@ layout_mode = 2
 text = "enabled"
 alignment = 1
 
+[node name="KnockbackGroup" type="LineEdit" parent="HUD/LinksTab/KnockbackLinkPanel/VBoxContainer" unique_id=1149811034]
+layout_mode = 2
+placeholder_text = "Group..."
+
 [node name="SliderLabel" type="Label" parent="HUD/LinksTab/KnockbackLinkPanel/VBoxContainer" unique_id=1966396876]
 layout_mode = 2
 text = "Multiplier (1.0)"
@@ -2030,6 +2034,10 @@ layout_mode = 2
 text = "enabled"
 alignment = 1
 
+[node name="DeathGroup" type="LineEdit" parent="HUD/LinksTab/DeathLinkPanel/VBoxContainer" unique_id=485818845]
+layout_mode = 2
+placeholder_text = "Group..."
+
 [node name="Sources" type="Label" parent="HUD/LinksTab/DeathLinkPanel/VBoxContainer" unique_id=1042776043]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
@@ -2049,6 +2057,22 @@ max_value = 20.0
 value = 1.0
 alignment = 1
 prefix = "Grace:"
+
+[node name="ExtraGroupsPanel" type="PanelContainer" parent="HUD/LinksTab" unique_id=1699663191]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [connection signal="tab_changed" from="HUD/MarginContainer/HBoxContainer/TabBar" to="." method="_on_tab_bar_tab_changed"]
 [connection signal="pressed" from="HUD/SetupTab/MarginContainer/PinPanel/VBoxContainer/PalletOptions/Clockwise" to="." method="_on_clockwise_pressed"]
@@ -2070,8 +2094,10 @@ prefix = "Grace:"
 [connection signal="text_changed" from="HUD/DebugTab/PatternFinder/HBoxContainer/SizeLine" to="." method="_on_size_line_text_changed"]
 [connection signal="text_changed" from="HUD/DebugTab/PatternFinder/SearchBar" to="." method="_on_search_bar_text_changed"]
 [connection signal="toggled" from="HUD/LinksTab/KnockbackLinkPanel/VBoxContainer/EnabledCheck" to="HUD/LinksTab" method="_on_enabled_check_toggled"]
+[connection signal="text_submitted" from="HUD/LinksTab/KnockbackLinkPanel/VBoxContainer/KnockbackGroup" to="HUD/LinksTab" method="_on_knockback_group_text_submitted"]
 [connection signal="value_changed" from="HUD/LinksTab/KnockbackLinkPanel/VBoxContainer/Slider" to="HUD/LinksTab" method="_on_slider_value_changed"]
 [connection signal="pressed" from="HUD/LinksTab/KnockbackLinkPanel/VBoxContainer/AddNew" to="HUD/LinksTab" method="_on_add_new_pressed"]
 [connection signal="toggled" from="HUD/LinksTab/DeathLinkPanel/VBoxContainer/DeathLinkEnabledCheck" to="HUD/LinksTab" method="_on_death_link_enabled_check_toggled"]
+[connection signal="text_submitted" from="HUD/LinksTab/DeathLinkPanel/VBoxContainer/DeathGroup" to="HUD/LinksTab" method="_on_death_group_text_submitted"]
 [connection signal="value_changed" from="HUD/LinksTab/DeathLinkPanel/VBoxContainer/AmnestyCounter" to="HUD/LinksTab" method="_on_amnesty_counter_value_changed"]
 [connection signal="value_changed" from="HUD/LinksTab/DeathLinkPanel/VBoxContainer/GraceCounter" to="HUD/LinksTab" method="_on_grace_counter_value_changed"]

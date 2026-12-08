@@ -3,6 +3,8 @@ extends Control
 
 var devlog_link := "https://interestedsc2.itch.io/pixel-draw/devlog"
 
+var clearing := false
+
 
 func _ready() -> void:
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
@@ -10,10 +12,10 @@ func _ready() -> void:
 	var version: String = ProjectSettings.get_setting("application/config/version")
 	$VersionButton.text = get_version_prefix(version) + " " + version
 	
-	var requester = HTTPRequest.new()
-	add_child(requester)
-	requester.request_completed.connect(set_devlog_link)
-	requester.request("https://interestedsc2.itch.io/pixel-draw/devlog.rss")
+	#var requester = HTTPRequest.new()
+	#add_child(requester)
+	#requester.request_completed.connect(set_devlog_link)
+	#requester.request("https://interestedsc2.itch.io/pixel-draw/devlog.rss")
 	
 	$TileMapLayer.visible = true
 	
@@ -23,6 +25,8 @@ func _ready() -> void:
 			list.append(Vector2i(x, y))
 	
 	while not list.is_empty():
+		if clearing:
+			break
 		for i in range(72):
 			var random = list.pick_random()
 			list.erase(random)
@@ -30,7 +34,7 @@ func _ready() -> void:
 		if is_inside_tree():
 			await get_tree().process_frame
 	
-	$TileMapLayer.visible = false
+	$TileMapLayer.visible = clearing
 
 
 func clear_from_pos(pos: Vector2i) -> void:
@@ -44,6 +48,7 @@ func clear_from_pos(pos: Vector2i) -> void:
 			#color_rect.name = str(Vector2i(x, y))
 			#color_rect.position = Vector2i(x, y) * 9
 			#$Control.add_child(color_rect)
+	clearing = true
 	
 	while not list.is_empty():
 		await get_tree().process_frame
@@ -90,6 +95,32 @@ func get_link_from_list(list: Array[String], ending: String) -> String:
 
 
 func start() -> void:
+	$ScanOverlay.texture = null
+	
+	$TileMapLayer.visible = true
+	
+	var list: Array[Vector2i] = []
+	for x in range(128):
+		for y in range(72):
+			list.append(Vector2i(x, y))
+	
+	$TileMapLayer.visible = true
+	clearing = true
+	await get_tree().process_frame
+	for i in Globals.shapes["START"][0].map(func(e): return ((Vector2i(0,2) - e) * Vector2i(-1,1)) + Vector2i(64, 27)):
+		list.erase(i)
+		$TileMapLayer.erase_cell(i)
+	
+	while not list.is_empty():
+		for i in range(72):
+			if list.is_empty():
+				break
+			var random = list.pick_random()
+			list.erase(random)
+			$TileMapLayer.set_cell(random, 0, Vector2i.ZERO)
+		if is_inside_tree():
+			await get_tree().process_frame
+	
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	get_tree().change_scene_to_file("res://Scenes/main.tscn")
 

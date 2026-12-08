@@ -1,8 +1,8 @@
 extends Camera3D
 
 
-## A copy of [member Globals.availibleShapes] for setter purposes
-var availibleShapesCopy = []
+## A copy of [member Globals.available_shapes] for setter purposes
+var available_shapesCopy = []
 
 ## The current tab
 var tabIndex := tabs.SETUP
@@ -30,7 +30,7 @@ var shop_items := []
 
 
 func _enter_tree() -> void:
-	Globals.cameraRef = self
+	Globals.camera_ref = self
 
 
 func _ready() -> void:
@@ -89,24 +89,24 @@ func _process(_delta: float) -> void:
 	$HUD/HBoxContainer.get_child(Globals.barIndex).get_child(0).visible = true
 	$HUD/HBoxContainer.get_child(Globals.barIndex).get_child(1).visible = true
 	
-	$HUD/SetupTab/ScannerBox/PanelContainer.get_child(-1).text = Globals.allToolShapes.find_key(Globals.baseShape)
+	$HUD/SetupTab/ScannerBox/PanelContainer.get_child(-1).text = Globals.ALL_TOOL_SHAPES.find_key(Globals.baseShape)
 	
-	if availibleShapesCopy != Globals.availibleShapes:
+	if available_shapesCopy != Globals.available_shapes:
 		for i in %ShapesBox.get_children():
 			i.queue_free()
-		for i in Globals.availibleShapes:
+		for i in Globals.available_shapes:
 			var shapePanel = preload("res://Scenes/shape_panel.tscn").instantiate()
 			shapePanel.get_child(0).text = i
 			%ShapesBox.add_child(shapePanel)
-		availibleShapesCopy = Globals.availibleShapes.duplicate(true)
+		available_shapesCopy = Globals.available_shapes.duplicate(true)
 	
 	$HUD/ActionsTab/ScrollContainer/ActionsGrid.columns = (floor(get_viewport().get_visible_rect().size.x / (155 + 3)) - 2)
 	
 	if Input.is_action_just_pressed("mouse3") and get_tree().paused:
 		var hintPanelData = {
-			$HUD/ToolsTab/MarginContainer/ToolFindPanel:(Globals.tools.keys().filter(func(e): return (not Globals.availibleTools.has(Globals.tools.keys().find(e)) if not Globals.isArchipelago else not Globals.archipelagoLocationsFound.has(e)))),
-			$HUD/ShapesTab/MarginContainer/ShapeFindPanel:(Globals.allToolShapes.keys().filter(func(e): return (not Globals.availibleShapes.has(e) if not Globals.isArchipelago else not Globals.archipelagoLocationsFound.has(e)))),
-			$HUD/ActionsTab/MarginContainer/VBoxContainer/ActionFindPanel:(Globals.getActions().filter(func(e): return not Globals.actionsScanned.has(e)))
+			$HUD/ToolsTab/MarginContainer/ToolFindPanel:(Globals.Tools.keys().filter(func(e): return (not Globals.available_tools.has(Globals.Tools.keys().find(e)) if not Globals.is_archipelago else not Globals.archipelagoLocationsFound.has(e)))),
+			$HUD/ShapesTab/MarginContainer/ShapeFindPanel:(Globals.ALL_TOOL_SHAPES.keys().filter(func(e): return (not Globals.available_shapes.has(e) if not Globals.is_archipelago else not Globals.archipelagoLocationsFound.has(e)))),
+			$HUD/ActionsTab/MarginContainer/VBoxContainer/ActionFindPanel:(Globals.get_actions().filter(func(e): return not Globals.actions_scanned.has(e)))
 		}
 		for i in hintPanelData:
 			var hintRes = setRandomHint(hintPanelData[i])
@@ -127,7 +127,7 @@ func _process(_delta: float) -> void:
 			
 			i.get_child(0).get_node("MarginContainer").get_node("TextureRect").texture = hintRes.image
 			i.get_child(0).get_node("Label").text = hintRes.shape
-			i.get_child(0).get_node("Label").visible = Globals.isArchipelago
+			i.get_child(0).get_node("Label").visible = Globals.is_archipelago
 			i.get_child(0).get_node("Label").set_meta(&"data",hintRes.data)
 	
 	if Input.is_action_just_pressed("plr_tab_up") and %TabBar.current_tab > 0:
@@ -154,7 +154,7 @@ func setRandomHint(sourceList: Array, iteration: int = 0) -> Dictionary:
 			var untypedPoints = Globals.shapes[shape].pick_random()
 			shapePoints.assign(untypedPoints)
 			if not shapePoints.is_empty():
-				return {"image":Globals.Shape.getImageFromList(shapePoints),"shape":shape,"data":Globals.Shape.shapeToBinary(shapePoints)}
+				return {"image":Globals.Shape.get_image_from_list(shapePoints),"shape":shape,"data":Globals.Shape.shape_to_binary(shapePoints)}
 		else:
 			sourceList.erase(shape)
 	else:
@@ -209,13 +209,13 @@ func updateSaves() -> void:
 		var saveButton := Button.new()
 		var saveIndex := str(i).replace("save","").replace(".dat","")
 		saveButton.text = "Save"
-		saveButton.pressed.connect(func():Globals.saveSlot(int(saveIndex)))
+		saveButton.pressed.connect(func():Globals.save_slot(int(saveIndex)))
 		pairBox.add_child(saveButton)
 		
 		var loadButton := Button.new()
 		var loadIndex := str(i).replace("save","").replace(".dat","")
 		loadButton.text = "Load"
-		loadButton.pressed.connect(func():Globals.loadSlot(int(loadIndex)))
+		loadButton.pressed.connect(func():Globals.load_slot(int(loadIndex)))
 		pairBox.add_child(loadButton)
 		
 		var nameLabel := Label.new()
@@ -226,7 +226,7 @@ func updateSaves() -> void:
 	
 	var saveAsNewButton := Button.new()
 	saveAsNewButton.text = "Save as new slot"
-	saveAsNewButton.pressed.connect(func(): Globals.saveSlot(-1))
+	saveAsNewButton.pressed.connect(func(): Globals.save_slot(-1))
 	$HUD/SavesTab/MarginContainer/VBoxContainer.add_child(saveAsNewButton)
 
 
@@ -258,7 +258,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and not get_tree().paused:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	
-	if Globals.isMultiplayer:
+	if Globals.is_multiplayer:
 		if event.is_action_pressed("mouse1"): checkForIp()
 		elif event.is_action_released("mouse1"): $HUD/MultiplayerTab/MarginContainer/PanelContainer/VBoxContainer/IPLabel.text = "Click to reveal IP"
 
@@ -271,14 +271,14 @@ func checkForIp():
 
 func updateBar():
 	for i in range(len(Globals.barLayout)):
-		var shape = Globals.tools.keys()[Globals.barLayout[i]]
+		var shape = Globals.Tools.keys()[Globals.barLayout[i]]
 		$HUD/HBoxContainer.get_child(i).get_child(-1).text = shape
 		var shapeRes = Globals.Shape.new([])
 		shapeRes.pattern_name_format = shape
 		$HUD/HBoxContainer.get_child(i).get_node("TextureContainer").get_child(0).texture = shapeRes.icon_format
 	if Globals.barIndex <= -1: Globals.barIndex = 9
 	if Globals.barIndex >= 10: Globals.barIndex = 0
-	Globals.currentTool = Globals.tools.keys().find($HUD/HBoxContainer.get_child(Globals.barIndex).get_child(-1).text) as Globals.tools
+	Globals.current_tool = Globals.Tools.keys().find($HUD/HBoxContainer.get_child(Globals.barIndex).get_child(-1).text) as Globals.Tools
 
 
 func _on_tab_bar_tab_changed(tab: int) -> void:
@@ -295,7 +295,7 @@ func hostMultiplayer() -> void:
 
 
 func joinMultiplayer(text=$HUD/MultiplayerTab/MarginContainer/PanelContainer/VBoxContainer/HBoxContainer/Code.text) -> void:
-	multiplayer.connected_to_server.connect(func():Globals.gridRef.rpc_id(1,"sendMap"))
+	multiplayer.connected_to_server.connect(func():Globals.grid_ref.rpc_id(1,"send_map"))
 	MultiplayerSetup.join(text)
 
 
@@ -310,8 +310,8 @@ func _on_pallet_button_pressed() -> void:
 
 
 func _on_copy_pressed() -> void:
-	#DisplayServer.clipboard_set(Globals.Shape.binaryToHex(palletShape))
-	DisplayServer.clipboard_set(Globals.Shape.binaryToHex(palletShape) if Input.is_action_pressed("plr_shift") else palletShape)
+	#DisplayServer.clipboard_set(Globals.Shape.binary_to_hex(palletShape))
+	DisplayServer.clipboard_set(Globals.Shape.binary_to_hex(palletShape) if Input.is_action_pressed("plr_shift") else palletShape)
 	internalClipboard = palletShape
 
 
@@ -330,7 +330,7 @@ func _on_counterclockwise_pressed() -> void:
 func rotateShape(clockwise:=true) -> void:
 	var shapeClass = Globals.Shape.new([])
 	shapeClass.binary_format = palletShape
-	shapeClass.universal_format = Globals.Shape.rotatePoints(shapeClass.universal_format,clockwise)
+	shapeClass.universal_format = Globals.Shape.rotate_points(shapeClass.universal_format,clockwise)
 	palletShape = shapeClass.binary_format
 	
 	$HUD/SetupTab/MarginContainer/PinPanel/VBoxContainer/MarginContainer/TextureRect.texture = shapeClass.image_format
@@ -346,7 +346,7 @@ func pinShape(data:String) -> void:
 
 
 func copyShape(data:String) -> void:
-	DisplayServer.clipboard_set(Globals.Shape.binaryToHex(data) if Input.is_action_pressed("plr_shift") else data)
+	DisplayServer.clipboard_set(Globals.Shape.binary_to_hex(data) if Input.is_action_pressed("plr_shift") else data)
 
 
 func _on_minimap_toggle_pressed() -> void:
@@ -379,7 +379,7 @@ func updateMinimap(playerPos:Vector2i) -> void:
 			positionsToCheck.append(Vector2i(x,y))
 	
 	for i in positionsToCheck:
-		var cellItem = Globals.gridRef.get_cell_item(Globals.gridRef.vector2to3((i-Vector2i(minimapRadius,minimapRadius))+playerPos,0))
+		var cellItem = Globals.grid_ref.get_cell_item(Globals.grid_ref.vector_2_to_3((i-Vector2i(minimapRadius,minimapRadius))+playerPos,0))
 		if cellItem == 1:
 			resultPoints.append(i)
 	
@@ -420,10 +420,10 @@ func updateSearchWindow(value: String) -> void:
 
 
 func set_full_pattern_description(value: String, label: Label, parent: Control) -> void:
-	label.text = Globals.getDescriptionText(value)
+	label.text = Globals.get_description_text(value)
 	for i in parent.get_children().filter(func(e): return not e == label and not e is PanelContainer):
 		i.queue_free()
-	for i in Globals.getComplexDescription(value):
+	for i in Globals.get_complex_description(value):
 		if i is TextureRect:
 			i.size_flags_horizontal = Control.SIZE_SHRINK_END
 		elif i is HBoxContainer:
@@ -462,11 +462,11 @@ func setup_blueprints() -> void:
 				panel.get_child(0).get_node("Bar").value = amount
 				panel.get_child(0).get_node("Bar").max_value = blueprint.needed_amount
 				
-				var is_ap_item = Globals.isArchipelago
+				var is_ap_item = Globals.is_archipelago
 				if is_ap_item: 
 					if not Archipelago.conn.slot_data.is_empty():
 						is_ap_item = Archipelago.conn.slot_data["randomize_blueprints"]
-				#if is_ap_item: is_ap_item = not Globals.getActions().has(blueprint.target_pattern)
+				#if is_ap_item: is_ap_item = not Globals.get_actions().has(blueprint.target_pattern)
 				if is_ap_item and panel.get_child(0).get_node("Pattern").text.left(4) != "Arch":
 					panel.get_child(0).get_node("Pattern").visible = true
 					print(Globals.BLUEPRINT_SHAPES.find(blueprint.target_pattern) + 5001)
@@ -478,7 +478,7 @@ func setup_blueprints() -> void:
 					@warning_ignore("static_called_on_instance")
 					if amount >= blueprint.needed_amount and not Globals.blueprints_achieved.has(blueprint) and blueprint.has_met_requirements():
 						Globals.blueprints_achieved.append(blueprint)
-						Globals.gridRef.runShape("BLUEPRINT_" + blueprint.target_pattern)
+						Globals.grid_ref.run_shape("BLUEPRINT_" + blueprint.target_pattern)
 						panel.get_child(0).get_node("Buttons/PinButton").visible = true
 						panel.get_child(0).get_node("Buttons/CopyButton").visible = true
 						panel.get_child(0).get_node("Pattern").visible = true
@@ -515,7 +515,7 @@ func setup_blueprints() -> void:
 	#$HUD/BlueprintsTab/ScrollContainer/HBoxContainer.queue_sort()
 
 func setBlueprintVisibility(disabled: bool) -> void:
-	if Globals.isArchipelago:
+	if Globals.is_archipelago:
 		disabled = false
 	for i in range(%TabBar.tab_count):
 		if %TabBar.get_tab_title(i) == "Blueprints":
@@ -539,13 +539,13 @@ func update_search() -> void:
 			0:
 				pass
 			1:
-				if not Globals.tools.has(current_text):
+				if not Globals.Tools.has(current_text):
 					i.visible = false
 			2:
-				if not Globals.allToolShapes.has(current_text):
+				if not Globals.ALL_TOOL_SHAPES.has(current_text):
 					i.visible = false
 			3:
-				if not Globals.getActions().has(current_text):
+				if not Globals.get_actions().has(current_text):
 					i.visible = false
 		
 		match discovered_option:
@@ -553,15 +553,15 @@ func update_search() -> void:
 				pass
 			1:
 				var tools_has = false
-				if Globals.tools.has(current_text):
-					tools_has = Globals.availibleTools.has(Globals.tools[current_text])
-				if not (tools_has or Globals.availibleShapes.has(current_text) or Globals.actionsScanned.has(current_text)):
+				if Globals.Tools.has(current_text):
+					tools_has = Globals.available_tools.has(Globals.Tools[current_text])
+				if not (tools_has or Globals.available_shapes.has(current_text) or Globals.actions_scanned.has(current_text)):
 					i.visible = false
 			2:
 				var tools_has = false
-				if Globals.tools.has(current_text):
-					tools_has = Globals.availibleTools.has(Globals.tools[current_text])
-				if (tools_has or Globals.availibleShapes.has(current_text) or Globals.actionsScanned.has(current_text)):
+				if Globals.Tools.has(current_text):
+					tools_has = Globals.available_tools.has(Globals.Tools[current_text])
+				if (tools_has or Globals.available_shapes.has(current_text) or Globals.actions_scanned.has(current_text)):
 					i.visible = false
 		
 		if pattern_size > 0:

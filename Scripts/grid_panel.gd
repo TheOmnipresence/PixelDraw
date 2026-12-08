@@ -17,50 +17,50 @@ func _input(event: InputEvent) -> void:
 			if event is InputEventKey:
 				if (OS.get_keycode_string(event.keycode)).left(1) == str(int((OS.get_keycode_string(event.keycode)))).left(1):
 					if isTool:
-						Globals.barLayout[int(OS.get_keycode_string(event.keycode)) - 1] = Globals.tools.keys().find($Label.text) as Globals.tools
-						Globals.cameraRef.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_child(int(OS.get_keycode_string(event.keycode)) - 1).get_child(-1).text = "NONE"
-						Globals.toolShapes[Globals.barLayout[int(OS.get_keycode_string(event.keycode)) - 1]] = "NONE"
+						Globals.barLayout[int(OS.get_keycode_string(event.keycode)) - 1] = Globals.Tools.keys().find($Label.text) as Globals.Tools
+						Globals.camera_ref.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_child(int(OS.get_keycode_string(event.keycode)) - 1).get_child(-1).text = "NONE"
+						Globals.tool_shapes[Globals.barLayout[int(OS.get_keycode_string(event.keycode)) - 1]] = "NONE"
 						
-						Globals.cameraRef.updateBar()
+						Globals.camera_ref.updateBar()
 					else:
-						var compatibilities = Globals.toolsCompatibility[Globals.tools.keys()[(Globals.barLayout[int(OS.get_keycode_string(event.keycode)) - 1])]]
+						var compatibilities = Globals.tools_compatibility[Globals.Tools.keys()[(Globals.barLayout[int(OS.get_keycode_string(event.keycode)) - 1])]]
 						if compatibilities.has($Label.text) or compatibilities.has("ALL"):
-							Globals.toolShapes[Globals.barLayout[int(OS.get_keycode_string(event.keycode)) - 1]] = $Label.text
-							for i in Globals.cameraRef.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_children():
+							Globals.tool_shapes[Globals.barLayout[int(OS.get_keycode_string(event.keycode)) - 1]] = $Label.text
+							for i in Globals.camera_ref.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_children():
 								if i.get_child(-1).text == $Label.text:
 									i.get_child(-1).text = "NONE"
-									Globals.toolShapes[Globals.barLayout[Globals.cameraRef.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_children().find(i)]] = "NONE"
-							Globals.cameraRef.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_child(int(OS.get_keycode_string(event.keycode)) - 1).get_child(-1).text = $Label.text
-							if Globals.baseShape == Globals.allToolShapes[$Label.text]:
+									Globals.tool_shapes[Globals.barLayout[Globals.camera_ref.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_children().find(i)]] = "NONE"
+							Globals.camera_ref.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_child(int(OS.get_keycode_string(event.keycode)) - 1).get_child(-1).text = $Label.text
+							if Globals.baseShape == Globals.ALL_TOOL_SHAPES[$Label.text]:
 								Globals.baseShape = {}
 							
-							Globals.cameraRef.updateBar()
+							Globals.camera_ref.updateBar()
 			if event.is_action("mouse1"):
 				if isTool:
 					@warning_ignore("static_called_on_instance")
-					if not Globals.additionalCompatibilities[$Label.text].is_empty() and Globals.compatibilityChips > 0 and not len(Globals.safeGet(Globals.unlockedCompatibilities,$Label.text,[],true)) >= len(Globals.additionalCompatibilities[$Label.text]):
-						Globals.compatibilityChips -= 1
-						if not Globals.unlockedCompatibilities.has($Label.text):
-							Globals.unlockedCompatibilities[$Label.text] = []
-						var newShape = Globals.additionalCompatibilities[$Label.text].filter(func(e): return not Globals.unlockedCompatibilities[$Label.text].has(e))[0]
-						Globals.toolsCompatibility[$Label.text].append(newShape)
-						Globals.unlockedCompatibilities[$Label.text].append(newShape)
-						%DescriptionLabel.text = Globals.getDescriptionText($Label.text)
+					if not Globals.ADDITIONAL_COMPATIBILITIES[$Label.text].is_empty() and Globals.compatibility_chips > 0 and not len(Globals.safe_get(Globals.unlocked_compatibilities,$Label.text,[],true)) >= len(Globals.ADDITIONAL_COMPATIBILITIES[$Label.text]):
+						Globals.compatibility_chips -= 1
+						if not Globals.unlocked_compatibilities.has($Label.text):
+							Globals.unlocked_compatibilities[$Label.text] = []
+						var newShape = Globals.ADDITIONAL_COMPATIBILITIES[$Label.text].filter(func(e): return not Globals.unlocked_compatibilities[$Label.text].has(e))[0]
+						Globals.tools_compatibility[$Label.text].append(newShape)
+						Globals.unlocked_compatibilities[$Label.text].append(newShape)
+						%DescriptionLabel.text = Globals.get_description_text($Label.text)
 				else:
-					Globals.baseShape = Globals.allToolShapes[$Label.text]
-					for i in Globals.cameraRef.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_children():
+					Globals.baseShape = Globals.ALL_TOOL_SHAPES[$Label.text]
+					for i in Globals.camera_ref.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_children():
 						if i.get_child(-1).text == $Label.text:
 							i.get_child(-1).text = "NONE"
-							Globals.toolShapes[Globals.barLayout[Globals.cameraRef.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_children().find(i)]] = "NONE"
+							Globals.tool_shapes[Globals.barLayout[Globals.camera_ref.get_child(0).get_node("SetupTab").get_node("ShapeBar").get_children().find(i)]] = "NONE"
 			if event.is_action("mouse3"):
 				if isTool:
-					if Globals.isArchipelago:
+					if Globals.is_archipelago:
 						@warning_ignore("static_called_on_instance")
-						Globals.compatibilityChips += len(Globals.safeGet(Globals.unlockedCompatibilities,$Label.text,[],true))
-						for i in Globals.unlockedCompatibilities[$Label.text]:
-							Globals.toolsCompatibility[$Label.text].erase(i)
-						Globals.unlockedCompatibilities[$Label.text] = []
-						%DescriptionLabel.text = Globals.getDescriptionText($Label.text)
+						Globals.compatibility_chips += len(Globals.safe_get(Globals.unlocked_compatibilities,$Label.text,[],true))
+						for i in Globals.unlocked_compatibilities[$Label.text]:
+							Globals.tools_compatibility[$Label.text].erase(i)
+						Globals.unlocked_compatibilities[$Label.text] = []
+						%DescriptionLabel.text = Globals.get_description_text($Label.text)
 	
 	$Label.add_theme_color_override("font_color", Color.WHITE)
 	if not hovering:# and not (Input.is_action_pressed("plr_ctrl") and wasHovering):
@@ -69,16 +69,16 @@ func _input(event: InputEvent) -> void:
 				if Globals.hoveringTool == $Label.text:
 					Globals.hoveringTool = "NONE"
 				if Globals.hoveringShape != "NONE":
-					if Globals.toolsCompatibility[$Label.text].has(Globals.hoveringShape):
+					if Globals.tools_compatibility[$Label.text].has(Globals.hoveringShape):
 						$Label.add_theme_color_override("font_color", Color(1,0,0,1))
-					elif Globals.additionalCompatibilities[$Label.text].has(Globals.hoveringShape):
+					elif Globals.ADDITIONAL_COMPATIBILITIES[$Label.text].has(Globals.hoveringShape):
 						$Label.add_theme_color_override("font_color", Color(1,1,0,1))
 			else:
 				if Globals.hoveringShape == $Label.text:
 					Globals.hoveringShape = "NONE"
-				if Globals.toolsCompatibility[Globals.hoveringTool].has($Label.text):
+				if Globals.tools_compatibility[Globals.hoveringTool].has($Label.text):
 					$Label.add_theme_color_override("font_color", Color(1,0,0,1))
-				elif Globals.additionalCompatibilities[Globals.hoveringTool].has($Label.text):
+				elif Globals.ADDITIONAL_COMPATIBILITIES[Globals.hoveringTool].has($Label.text):
 					$Label.add_theme_color_override("font_color", Color(1,1,0,1))
 		if wasHovering:
 			#%DescriptionLabel.text = ""
@@ -90,10 +90,10 @@ func _input(event: InputEvent) -> void:
 				if i != %DescriptionLabel:
 					i.queue_free()
 			
-			for i in Globals.getComplexDescription($Label.text):
+			for i in Globals.get_complex_description($Label.text):
 				$Node/DescriptionContainer/MarginContainer/VBoxContainer.add_child(i)
 			
-			%DescriptionLabel.text = Globals.getDescriptionText($Label.text)
+			%DescriptionLabel.text = Globals.get_description_text($Label.text)
 			if %DescriptionLabel.text == "":
 				$Node.visible = false
 	wasHovering = hovering

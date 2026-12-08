@@ -1,30 +1,38 @@
 extends Node
 
+
+
 ## If multiplayer is active
-var isMultiplayer := false
+var is_multiplayer := false
+
 
 ## If archipelago is active
-var isArchipelago := false
+var is_archipelago := false
+
 
 ## The archipelago locations found
 var archipelagoLocationsFound: Array[String] = []
 
+
 ## The needed patterns found for archipelago
-var extraPatternsFound := []
+var extra_patterns_found := []
+
 
 ## All the needed patterns for archipelago
-var allExtraPatterns := []
+var all_extra_patterns := []
+
 
 ## Set to true the first successful scan after connection to archipelago
-var startedArchipelago := false:
+var started_archipelago := false:
 	set(value):
-		if not (value and startedArchipelago):
-			startedArchipelago = value
+		if not (value and started_archipelago):
+			started_archipelago = value
 			if value:
 				Archipelago.set_client_status(Archipelago.ClientStatus.CLIENT_PLAYING)
 
+
 ## The deathlink messages for archipelago
-const deathlinkMessages = [
+const DEATHLINK_MESSAGES = [
 	#"\"boop\" - %s",
 	#"%s couldn't think of a pop culture refrence to put here",
 	#"%s poked at the wrong guy",
@@ -53,15 +61,31 @@ const deathlinkMessages = [
 	#"%s overreacted",
 ]
 
+
+## The current amnesty points for deathlink
 var current_deathlink_amnesty := 0
+
+
+## The current grace points for deathlink
 var current_deathlink_grace := 0
 
+
 var deathlink_amnesty := 1
+
+
 var deathlink_grace := 1
+
+
+var is_knockbacklink := false
+
+
+var knockbacklink_group: String
 
 var knockbacklink_sources: Array[String] = ["Any"]
 
 var knockbacklink_multiplier: float = 1.0
+
+var extra_link_groups: Dictionary[String, Array]
 
 var finished_archipelago := false
 
@@ -89,43 +113,43 @@ signal letter_scanned
 signal new_action(action: String)
 
 ## A refrence to the player
-var playerRef:CharacterBody3D
+var player_ref:CharacterBody3D
 
 ## A refrence to the camera
-var cameraRef:Camera3D
+var camera_ref:Camera3D
 
 ## A refrence to the grid
-var gridRef:GridMap
+var grid_ref:GridMap
 
 ## If you can use commands in the command line
 var cheatsOn := false
 
-## All the popups recieved
+## All the popups received
 var allPopups:Array[String] = []
 
 ## The level for the minecraft tools (MC_PICK)
 var mcToolLevel := "WOOD"
 
 ## The amount of minecraft blocks you currently have stored
-var mcBlocks := 0:
+var mc_blocks := 0:
 	set(value):
-		mcBlocks = clampi(value,0,mcInventoryLevel * 64)
+		mc_blocks = clampi(value,0,mc_inventory_level * 64)
 
 ## The level of inventory for minecraft
-var mcInventoryLevel := 1
+var mc_inventory_level := 1
 
 ## The current save slot
-var currentSlot := 0
+var current_slot := 0
 
 ## The variables that are saved to file
 const VARS_TO_SAVE = [
-	"actionsScanned",
-	"availibleTools",
-	"availibleShapes",
+	"actions_scanned",
+	"available_tools",
+	"available_shapes",
 	"mcToolLevel",
-	"mcBlocks",
+	"mc_blocks",
 	"currencies",
-	"respawnPoint",
+	"respawn_point",
 	"archipelagoLocationsFound",
 	"blueprints_achieved",
 	"blueprint_shapes_achieved",
@@ -133,20 +157,20 @@ const VARS_TO_SAVE = [
 
 ## All blueprints
 var ALL_BLUEPRINTS: Array[BluePrint] = [
-	BluePrint.new(7,func(): return len(availibleTools) - 1,"Tools","DIAMOND"),
-	BluePrint.new(30,func(): return len(actionsScanned),"Actions","NETHERITE",["DIAMOND"]),
-	BluePrint.new(10,func(): return len(availibleShapes) - 2,"Shapes","FREE_CHIPS"),
-	BluePrint.new(3,func(): return len(foundColors),"Color Actions","TOOL_COLOR",["FREE_CHIPS"]),
-	BluePrint.new(1,func(): return 1 if actionsScanned.has("STRENGTHEN_BOUNDS") else 0,"Scanned STRENGTHEN_BOUNDS","WEAKEN_BOUNDS",["TOOL_COLOR"]),
-	BluePrint.new(10,func(): return compatibilityChips,"Compatibility Chips","CHIP_PACK_5",["TOOL_COLOR"]),
-	BluePrint.new(5,func(): return len(actionsScanned.filter(func(e): return e.contains("SYMBOL_"))), "Symbol Actions", "SYMBOL_A", ["WEAKEN_BOUNDS"]),
-	BluePrint.new(12,func(): return len(availibleTools) - 1,"Tools","SYMBOL_O",["SYMBOL_A"]),
-	BluePrint.new(10,func(): return len(actionsScanned.filter(func(e): return e.contains("SYMBOL_"))), "Symbol Actions", "SYMBOL_E", ["SYMBOL_A"]),
-	BluePrint.new(15,func(): return len(actionsScanned.filter(func(e): return e.contains("SYMBOL_"))), "Symbol Actions", "SYMBOL_U", ["SYMBOL_E","SYMBOL_O"], true),
-	BluePrint.new(20,func(): return len(actionsScanned.filter(func(e): return e.contains("SYMBOL_"))), "Symbol Actions", "SYMBOL_Y", ["SYMBOL_O"]),
+	BluePrint.new(7,func(): return len(available_tools) - 1,"Tools","DIAMOND"),
+	BluePrint.new(30,func(): return len(actions_scanned),"Actions","NETHERITE",["DIAMOND"]),
+	BluePrint.new(10,func(): return len(available_shapes) - 2,"Shapes","FREE_CHIPS"),
+	BluePrint.new(3,func(): return len(found_colors),"Color Actions","TOOL_COLOR",["FREE_CHIPS"]),
+	BluePrint.new(1,func(): return 1 if actions_scanned.has("STRENGTHEN_BOUNDS") else 0,"Scanned STRENGTHEN_BOUNDS","WEAKEN_BOUNDS",["TOOL_COLOR"]),
+	BluePrint.new(10,func(): return compatibility_chips,"Compatibility Chips","CHIP_PACK_5",["TOOL_COLOR"]),
+	BluePrint.new(5,func(): return len(actions_scanned.filter(func(e): return e.contains("SYMBOL_"))), "Symbol Actions", "SYMBOL_A", ["WEAKEN_BOUNDS"]),
+	BluePrint.new(12,func(): return len(available_tools) - 1,"Tools","SYMBOL_O",["SYMBOL_A"]),
+	BluePrint.new(10,func(): return len(actions_scanned.filter(func(e): return e.contains("SYMBOL_"))), "Symbol Actions", "SYMBOL_E", ["SYMBOL_A"]),
+	BluePrint.new(15,func(): return len(actions_scanned.filter(func(e): return e.contains("SYMBOL_"))), "Symbol Actions", "SYMBOL_U", ["SYMBOL_E","SYMBOL_O"], true),
+	BluePrint.new(20,func(): return len(actions_scanned.filter(func(e): return e.contains("SYMBOL_"))), "Symbol Actions", "SYMBOL_Y", ["SYMBOL_O"]),
 	BluePrint.new(0,func(): return 0, "", "SYMBOL_I", ["SYMBOL_E","CHIP_PACK_5"], true),
-	#BluePrint.new(12,func(): return len(availibleShapes) - 2,"Shapes","5_SQR",["DIAMOND","NETHERITE"]),
-	#BluePrint.new(32,func(): return len(actionsScanned),"Actions","9_SQC",["DIAMOND"])
+	#BluePrint.new(12,func(): return len(available_shapes) - 2,"Shapes","5_SQR",["DIAMOND","NETHERITE"]),
+	#BluePrint.new(32,func(): return len(actions_scanned),"Actions","9_SQC",["DIAMOND"])
 ]
 
 ## All shapes that the blueprints unlock
@@ -161,75 +185,75 @@ var blueprint_shapes_achieved: Array[String]
 ## If the blueprint tree is active
 var blueprints_active: bool:
 	set(value):
-		cameraRef.setBlueprintVisibility(not value)
+		camera_ref.setBlueprintVisibility(not value)
 		blueprints_active = value
 
 ## A list of all actions scanned, used predominantly for Archipelago stuff
-var actionsScanned := []:
+var actions_scanned := []:
 	set(value):
-		for child in Globals.cameraRef.get_child(0).get_node("ActionsTab").get_child(0).get_child(0).get_children():
+		for child in Globals.camera_ref.get_child(0).get_node("ActionsTab").get_child(0).get_child(0).get_children():
 			child.queue_free()
 		for shape in value:
-			if isArchipelago: if len(actionsScanned) == int(Archipelago.conn.slot_data["actions_needed"]): gridRef.finishArchipelago()
+			if is_archipelago: if len(actions_scanned) == int(Archipelago.conn.slot_data["actions_needed"]): grid_ref.finish_archipelago()
 			var panel = preload("res://Scenes/grid_panel.tscn").instantiate()
 			panel.selectable = false
 			panel.get_child(0).text = shape
 			panel.custom_minimum_size = Vector2(140,60)
-			Globals.cameraRef.get_child(0).get_node("ActionsTab").get_child(0).get_child(0).add_child(panel)
-		actionsScanned = []
-		actionsScanned.assign(value)
+			Globals.camera_ref.get_child(0).get_node("ActionsTab").get_child(0).get_child(0).add_child(panel)
+		actions_scanned = []
+		actions_scanned.assign(value)
 
 ## The currencies and how much of them
 var currencies := {}
 
 ## The reset point of the player
-var respawnPoint := Vector3(0,2,0)
+var respawn_point := Vector3(0,2,0)
 
-var bedPattern := []
+var bed_pattern := []
 
 ## The tool that is being hovered over in the ui
 var hoveringTool := "NONE":
 	set(value):
 		hoveringTool = value
-		cameraRef.updateDescriptionWindows("Tool",value)
+		camera_ref.updateDescriptionWindows("Tool",value)
 
 ## The shape that is being hovered over in the ui
 var hoveringShape := "NONE":
 	set(value):
 		hoveringShape = value
-		cameraRef.updateDescriptionWindows("Shape",value)
+		camera_ref.updateDescriptionWindows("Shape",value)
 
 ## The action that is being hovered over in the ui
 var hoveringAction := "NONE":
 	set(value):
 		hoveringAction = value
-		cameraRef.updateDescriptionWindows("Action",value)
+		camera_ref.updateDescriptionWindows("Action",value)
 
 var hoveringOther := "NONE":
 	set(value):
 		hoveringOther = value
-		cameraRef.updateSearchWindow(value)
+		camera_ref.updateSearchWindow(value)
 
 ## The tools currently on the toolbar
-var barLayout:Array[tools] = [tools.NONE,tools.NONE,tools.NONE,tools.NONE,tools.NONE,tools.NONE,tools.NONE,tools.NONE,tools.NONE,tools.NONE]
+var barLayout:Array[Tools] = [Tools.NONE,Tools.NONE,Tools.NONE,Tools.NONE,Tools.NONE,Tools.NONE,Tools.NONE,Tools.NONE,Tools.NONE,Tools.NONE]
 
 ## The currently selected index of the toolbar
 var barIndex := 0
 
 ## All unlocked tools
-var availibleTools := [tools.NONE]:
+var available_tools := [Tools.NONE]:
 	set(value):
 		if typeof(value[0]) == TYPE_FLOAT or typeof(value[0]) == TYPE_INT:
-			availibleTools = []
-			availibleTools.assign(value.map(func(e): return int(e) as tools))
-		toolShapes.clear()
-		for i in cameraRef.get_child(0).get_node("SetupTab").get_node("ToolsGrid").get_children(): i.queue_free()
+			available_tools = []
+			available_tools.assign(value.map(func(e): return int(e) as Tools))
+		tool_shapes.clear()
+		for i in camera_ref.get_child(0).get_node("SetupTab").get_node("ToolsGrid").get_children(): i.queue_free()
 		
-		for i in availibleTools:
-			toolShapes[i] = "NONE"
+		for i in available_tools:
+			tool_shapes[i] = "NONE"
 			var gridPanel = preload("res://Scenes/grid_panel.tscn").instantiate()
-			gridPanel.get_child(0).text = tools.keys()[i]
-			cameraRef.get_child(0).get_node("SetupTab").get_node("ToolsGrid").add_child(gridPanel)
+			gridPanel.get_child(0).text = Tools.keys()[i]
+			camera_ref.get_child(0).get_node("SetupTab").get_node("ToolsGrid").add_child(gridPanel)
 
 ## The types of shape
 enum types {
@@ -254,16 +278,16 @@ enum types {
 } # Xes X, Semicircle X, quarter circle X, octogon X, isosceles triangle X, asterisk X, hex X, parabola?
 
 ## The shape the scanner uses
-var baseShape := allToolShapes.BASE_RECT
+var baseShape := ALL_TOOL_SHAPES.BASE_RECT
 
 ## All status effects
 enum allStatuses {NONE,SPEED}
 
 ## The maximum height that the grid map can place cells
-const maxHeight = 300
+const MAX_HEIGHT = 300
 
 ## All tools
-enum tools {
+enum Tools {
 	NONE, ## A blank tool
 	VOIDER, ## 
 	ERASER,
@@ -290,7 +314,7 @@ enum tools {
 }
 
 ## The compatible shapes for each tool
-var toolsCompatibility: Dictionary[String,Array] = {
+var tools_compatibility: Dictionary[String,Array] = {
 	"NONE":[],
 	"VOIDER":[],
 	"ERASER":[],
@@ -316,7 +340,7 @@ var toolsCompatibility: Dictionary[String,Array] = {
 	"HOLE":[		"NONE",																														"5_SQC",																			"7_SQC",													],
 }
 
-const additionalCompatibilities = {
+const ADDITIONAL_COMPATIBILITIES = {
 	"NONE":[],
 	"VOIDER":[],
 	"ERASER":[],
@@ -343,31 +367,31 @@ const additionalCompatibilities = {
 }
 
 ## All tool compatibilities currently unlocked
-var unlockedCompatibilities := {}
+var unlocked_compatibilities := {}
 
 ## The amount of compatibility chips
-var compatibilityChips := 0:
+var compatibility_chips := 0:
 	set(value):
-		compatibilityChips = value
-		cameraRef.get_child(0).get_node("ToolsTab").get_node("ChipAmount").text = "Compatibility Chips: " + str(value)
+		compatibility_chips = value
+		camera_ref.get_child(0).get_node("ToolsTab").get_node("ChipAmount").text = "Compatibility Chips: " + str(value)
 
 ## The current tool selected in the toolbar
-var currentTool:tools = tools.NONE
+var current_tool: Tools = Tools.NONE
 
 ## The patterns that spawn enemies
-const enemySpawnShapes = ["RED_PILL","TRI_ENEMY","ZOOM_ENEMY","SMALL_BIRD"]
+const ENEMY_SPAWN_SHAPES = ["RED_PILL","TRI_ENEMY","ZOOM_ENEMY","SMALL_BIRD"]
 
 ## The associated shapes for tools in the toolbar
-var toolShapes:Dictionary[tools,String] = {tools.NONE:"BASE_RECT"}
+var tool_shapes: Dictionary[Tools,String] = {Tools.NONE: "BASE_RECT"}
 
 ## All unlocked shapes
-var availibleShapes: = ["NONE","BASE_RECT"]:
+var available_shapes: = ["NONE","BASE_RECT"]:
 	set(value):
-		availibleShapes = []
-		availibleShapes.assign(value)
+		available_shapes = []
+		available_shapes.assign(value)
 
 ## The data for every shape
-const allToolShapes = {
+const ALL_TOOL_SHAPES = {
 	"NONE":{},
 	"BASE_RECT":{"type":types.RECT,"x":3,"y":3},
 	"5_SQR":{"type":types.RECT,"x":5,"y":5},
@@ -414,14 +438,14 @@ const allToolShapes = {
 }
 
 ## The structure data for every structure pattern
-var structureShapes:Dictionary[String,Array] = {
+var structure_shapes:Dictionary[String,Array] = {
 	"TOWER":[Vector3i(0,1,0),Vector3i(0,2,0),Vector3i(0,3,0),Vector3i(0,4,0),Vector3i(1,1,0),Vector3i(1,2,0),Vector3i(1,3,0),Vector3i(1,4,0),Vector3i(1,1,1),Vector3i(1,2,1),Vector3i(1,3,1),Vector3i(1,4,1),Vector3i(0,1,1),Vector3i(0,2,1),Vector3i(0,3,1),Vector3i(0,4,1)                ,Vector3i(-1,1,0),Vector3i(-1,2,0),Vector3i(-1,3,0),Vector3i(-1,4,0),Vector3i(-1,1,-1),Vector3i(-1,2,-1),Vector3i(-1,3,-1),Vector3i(-1,4,-1),Vector3i(0,1,-1),Vector3i(0,2,-1),Vector3i(0,3,-1),Vector3i(0,4,-1)],
 	"CUBE":[Vector3i(0,1,0),Vector3i(0,2,0),Vector3i(0,3,0)],
 	"TORCH":[Vector3i(0,1,0),Vector3i(0,2,0),Vector3i(0,3,0),Vector3i(1,3,0),Vector3i(-1,3,0),Vector3i(0,3,1),Vector3i(0,3,-1),Vector3i(1,4,0),Vector3i(-1,4,0),Vector3i(0,4,1),Vector3i(0,4,-1)],
 	"DIA_TOWER":[Vector3i(0,1,0),Vector3i(0,2,0),Vector3i(0,3,0),Vector3i(1,1,0),Vector3i(1,2,0),Vector3i(1,3,0),Vector3i(-1,1,0),Vector3i(-1,2,0),Vector3i(-1,3,0),Vector3i(0,1,1),Vector3i(0,2,1),Vector3i(0,3,1),Vector3i(0,1,-1),Vector3i(0,2,-1),Vector3i(0,3,-1)],
-	"TUT_AREA":loadVoxels("res://Scenes/StructureMaps/tut_map.tscn"),
-	"TUT_AREA_2":loadVoxels("res://Scenes/StructureMaps/tut_map_2.tscn"),
-	"TUT_AREA_3":loadVoxels("res://Scenes/StructureMaps/tut_map_3.tscn"),
+	"TUT_AREA":load_voxels("res://Scenes/StructureMaps/tut_map.tscn"),
+	"TUT_AREA_2":load_voxels("res://Scenes/StructureMaps/tut_map_2.tscn"),
+	"TUT_AREA_3":load_voxels("res://Scenes/StructureMaps/tut_map_3.tscn"),
 	"RANDOM_GENERATION":[],
 	"START":[]
 }
@@ -434,7 +458,7 @@ const complexStructures = {
 }
 
 ## The unlockable color schemes
-const colorShapes = {
+const COLOR_SHAPES = {
 	"NORMAL_COLOR":[Color.BLACK,Color.WHITE,Color(0.57,0.57,0.57),Color(0.04,0.04,0.04)],
 	"C_GOL_COLOR":[Color.BLACK,Color.YELLOW,Color.WHITE,Color.WHITE],
 	"GODOT_COLOR":[Color("242424"),Color(0.24, 0.59, 0.83),Color.WHITE,Color.WHITE],
@@ -442,9 +466,9 @@ const colorShapes = {
 }
 
 ## The base color scheme
-var currentColor := "NORMAL_COLOR"
+var current_color := "NORMAL_COLOR"
 
-var foundColors := []
+var found_colors := []
 
 const CHIPS_IN_PACKS: Array[int] = [
 	1,
@@ -455,7 +479,7 @@ const CHIPS_IN_PACKS: Array[int] = [
 ]
 
 ## The amount of compatibility chips you get for every pack
-var chipPackAmounts: Array[int] = CHIPS_IN_PACKS.duplicate()
+var chip_pack_amounts: Array[int] = CHIPS_IN_PACKS.duplicate()
 
 ## The exchange rates for the currencies, in however many you would get from 1 cubic
 var currencyExchangeRates:Dictionary[String,float] = { # From cubics
@@ -620,25 +644,25 @@ var shapes: Dictionary[String,Array] = {
 		[Vector2i(0,0),Vector2i(0,1),Vector2i(0,2),Vector2i(0,3),Vector2i(0,4),Vector2i(0,5),Vector2i(0,6),Vector2i(0,7),Vector2i(1,0),Vector2i(1,1),Vector2i(1,2),Vector2i(1,3),Vector2i(1,4),Vector2i(1,5),Vector2i(1,6),Vector2i(1,7),Vector2i(2,0),Vector2i(2,1),Vector2i(2,2),Vector2i(2,3),Vector2i(2,4),Vector2i(2,5),Vector2i(2,6),Vector2i(2,7),Vector2i(3,0),Vector2i(3,1),Vector2i(3,2),Vector2i(3,3),Vector2i(3,4),Vector2i(3,5),Vector2i(3,6),Vector2i(3,7),Vector2i(4,0),Vector2i(4,1),Vector2i(4,2),Vector2i(4,3),Vector2i(4,4),Vector2i(4,5),Vector2i(4,6),Vector2i(4,7),Vector2i(5,0),Vector2i(5,1),Vector2i(5,2),Vector2i(5,3),Vector2i(5,4),Vector2i(5,5),Vector2i(5,6),Vector2i(5,7),Vector2i(6,0),Vector2i(6,1),Vector2i(6,2),Vector2i(6,3),Vector2i(6,4),Vector2i(6,5),Vector2i(6,6),Vector2i(6,7),Vector2i(7,0),Vector2i(7,1),Vector2i(7,2),Vector2i(7,3),Vector2i(7,4),Vector2i(7,5),Vector2i(7,6),Vector2i(7,7)] 
 	],
 	"STONE":[
-		loadPixels("res://Sprites/cobble.png")
+		load_pixels("res://Sprites/cobble.png")
 	],
 	"IRON":[
-		loadPixels("res://Sprites/iron.png")
+		load_pixels("res://Sprites/iron.png")
 	],
 	"GOLD":[
-		loadPixels("res://Sprites/gold.png")
+		load_pixels("res://Sprites/gold.png")
 	],
 	"DIAMOND":[
-		loadPixels("res://Sprites/diamond.png")
+		load_pixels("res://Sprites/diamond.png")
 	],
 	"NETHERITE":[
-		loadPixels("res://Sprites/netherite.png")
+		load_pixels("res://Sprites/netherite.png")
 	],
 	"PLACER":[
 		[Vector2i(0,0),Vector2i(0,1),Vector2i(1,0),Vector2i(1,1),Vector2i(1,2),Vector2i(2,1),Vector2i(2,2)]
 	],
 	"STAMPER":[
-		loadPixels("res://Sprites/spamp.png")
+		load_pixels("res://Sprites/spamp.png")
 	],
 	"GRAVITATE":[
 		[Vector2i(0,1),Vector2i(0,2),Vector2i(0,3),Vector2i(1,0),Vector2i(1,1),Vector2i(1,3),Vector2i(2,1),Vector2i(2,2),Vector2i(2,3)]
@@ -723,7 +747,7 @@ var shapes: Dictionary[String,Array] = {
 		[Vector2i(0,0),Vector2i(0,1),Vector2i(0,2),Vector2i(1,0),Vector2i(1,1),Vector2i(2,1),Vector2i(2,2)]
 	],
 	"7_LOOP":[
-		loadShape({"type":types.LOOP,"x":5,"y":5,"w":1})
+		load_shape({"type":types.LOOP,"x":5,"y":5,"w":1})
 	],
 	"BOUNCE":[
 		[Vector2i(0,0),Vector2i(0,1),Vector2i(0,2),Vector2i(1,1),Vector2i(1,2),Vector2i(2,0)]
@@ -753,7 +777,7 @@ var shapes: Dictionary[String,Array] = {
 		[Vector2i(0,0),Vector2i(1,1),Vector2i(1,2),Vector2i(2,0),Vector2i(2,2),Vector2i(2,4),Vector2i(3,2),Vector2i(3,3),Vector2i(4,4)]
 	],
 	"200_SQR":[
-		loadShape(allToolShapes["50_SQR"])
+		load_shape(ALL_TOOL_SHAPES["50_SQR"])
 	],
 	"8_CIR":[
 		[Vector2i(0,0),Vector2i(0,1),Vector2i(0,2),Vector2i(0,3),Vector2i(1,1),Vector2i(1,2),Vector2i(1,3),Vector2i(2,1),Vector2i(2,2),Vector2i(2,3),Vector2i(3,3)]
@@ -762,10 +786,10 @@ var shapes: Dictionary[String,Array] = {
 		[Vector2i(0,2),Vector2i(1,1),Vector2i(1,2),Vector2i(2,1),Vector2i(3,0),Vector2i(3,1),Vector2i(4,1)]
 	],
 	"CURRENCY_AGNI":[
-		loadPixels("res://Sprites/agni.png")
+		load_pixels("res://Sprites/agni.png")
 	],
 	"GODOT_COLOR":[
-		loadPixels("res://Sprites/godot.png")
+		load_pixels("res://Sprites/godot.png")
 	],
 	"TUT_AREA":[
 		[Vector2i(0,2),Vector2i(0,3),Vector2i(1,0),Vector2i(1,1),Vector2i(1,2),Vector2i(1,3),Vector2i(1,4),Vector2i(2,1),Vector2i(2,2)]
@@ -780,19 +804,19 @@ var shapes: Dictionary[String,Array] = {
 		[Vector2i(0,2),Vector2i(1,1),Vector2i(1,3),Vector2i(2,0),Vector2i(2,2),Vector2i(2,4),Vector2i(3,1),Vector2i(3,3),Vector2i(4,2)]
 	],
 	"BLOCK":[
-		loadPixels("res://Sprites/block.png")
+		load_pixels("res://Sprites/block.png")
 	],
 	"MAZE":[
-		loadPixels("res://Sprites/maze.png")
+		load_pixels("res://Sprites/maze.png")
 	],
 	"MAZER":[
-		loadPixels("res://Sprites/mazer.png")
+		load_pixels("res://Sprites/mazer.png")
 	],
 	"CHIP_PACK_1":[
 		[Vector2i(0,1),Vector2i(0,2),Vector2i(1,0),Vector2i(1,3),Vector2i(2,1),Vector2i(2,2)]
 	],
 	"6/4_RECT":[
-		loadShape({"type":types.RECT,"x":4,"y":2})
+		load_shape({"type":types.RECT,"x":4,"y":2})
 	],
 	"CHIP_PACK_2":[
 		[Vector2i(0,1),Vector2i(0,2),Vector2i(1,0),Vector2i(1,3),Vector2i(2,1),Vector2i(2,2),Vector2i(3,0),Vector2i(3,3),Vector2i(4,1),Vector2i(4,2)]
@@ -810,10 +834,10 @@ var shapes: Dictionary[String,Array] = {
 		#[Vector2i(0,0),Vector2i(0,1),Vector2i(1,0),Vector2i(1,2),Vector2i(2,1),Vector2i(2,3),Vector2i(3,2),Vector2i(3,3)]
 	#],
 	"CUBIC_SALESMAN":[
-		loadPixels("res://Sprites/cubic_salesman.png")
+		load_pixels("res://Sprites/cubic_salesman.png")
 	],
 	"MINECRAFT_USER":[
-		loadPixels("res://Sprites/minecraft_user.png")
+		load_pixels("res://Sprites/minecraft_user.png")
 	],
 	"STRENGTHEN_BOUNDS":[
 		[Vector2i(0,0),Vector2i(0,2),Vector2i(1,1),Vector2i(1,2),Vector2i(1,3),Vector2i(2,0),Vector2i(2,2)]
@@ -822,7 +846,7 @@ var shapes: Dictionary[String,Array] = {
 		[Vector2i(0,0),Vector2i(0,1),Vector2i(0,2),Vector2i(0,3),Vector2i(1,0),Vector2i(1,3),Vector2i(2,0),Vector2i(2,3),Vector2i(3,0),Vector2i(3,1),Vector2i(3,2),Vector2i(3,3)]
 	],
 	"6_DIAG":[
-		loadShape({"type":types.DIAGONAL,"len":4,"tl":true,"w":2})
+		load_shape({"type":types.DIAGONAL,"len":4,"tl":true,"w":2})
 	],
 	"5_DIA":[
 		[Vector2i(0,2),Vector2i(1,1),Vector2i(1,2),Vector2i(1,3),Vector2i(2,0),Vector2i(2,1),Vector2i(2,3),Vector2i(2,4),Vector2i(3,1),Vector2i(3,2),Vector2i(3,3),Vector2i(4,2)]
@@ -831,28 +855,28 @@ var shapes: Dictionary[String,Array] = {
 		[Vector2i(0,1),Vector2i(1,0),Vector2i(1,1),Vector2i(1,2),Vector2i(1,3),Vector2i(2,1),Vector2i(3,1)]
 	],
 	"4_TRI":[
-		loadShape({"type":types.TRIANGLE,"x":4,"y":4})
+		load_shape({"type":types.TRIANGLE,"x":4,"y":4})
 	],
 	"3/7_RECT":[
-		loadShape({"type":types.RECT,"x":3,"y":4})
+		load_shape({"type":types.RECT,"x":3,"y":4})
 	],
 	"9_SQC":[
-		loadShape({"type":types.SQUIRCLE,"x":4,"y":4})
+		load_shape({"type":types.SQUIRCLE,"x":4,"y":4})
 	],
 	"12_LINE":[
-		loadShape({"type":types.LINE,"len":4,"vertical":true,"w":1})
+		load_shape({"type":types.LINE,"len":4,"vertical":true,"w":1})
 	],
 	"7/11_SQC":[
-		loadShape({"type":types.SQUIRCLE,"x":5,"y":3})
+		load_shape({"type":types.SQUIRCLE,"x":5,"y":3})
 	],
 	"8/4_TRI":[
-		loadShape({"type":types.TRIANGLE,"x":2,"y":4})
+		load_shape({"type":types.TRIANGLE,"x":2,"y":4})
 	],
 	"7_X":[
-		loadShape({"type":types.X,"len":5,"w":2})
+		load_shape({"type":types.X,"len":5,"w":2})
 	],
 	"5_X":[
-		loadShape({"type":types.X,"len":5,"w":1})
+		load_shape({"type":types.X,"len":5,"w":1})
 	],
 	"6_SEMI":[
 		[Vector2i(0,1),Vector2i(1,0),Vector2i(1,1),Vector2i(2,0),Vector2i(2,1),Vector2i(3,1)]
@@ -873,7 +897,7 @@ var shapes: Dictionary[String,Array] = {
 		[Vector2i(0,1),Vector2i(0,2),Vector2i(0,3),Vector2i(1,0),Vector2i(1,4),Vector2i(2,0),Vector2i(2,4),Vector2i(3,0),Vector2i(3,4),Vector2i(4,1),Vector2i(4,2),Vector2i(4,3)]
 	],
 	"6_TRAP":[
-		loadShape({"type":types.TRAPEZIOD,"b":12,"t":6,"h":6})
+		load_shape({"type":types.TRAPEZIOD,"b":12,"t":6,"h":6})
 	],
 	"20_HEX":[
 		[Vector2i(0,2),Vector2i(1,0),Vector2i(1,1),Vector2i(1,2),Vector2i(1,3),Vector2i(1,4),Vector2i(2,1)]
@@ -885,10 +909,10 @@ var shapes: Dictionary[String,Array] = {
 		[Vector2i(0,0),Vector2i(0,1),Vector2i(0,2),Vector2i(1,1),Vector2i(2,1),Vector2i(3,1),Vector2i(3,2)]
 	],
 	"FREE_CHIPS":[
-		loadPixels("res://Sprites/free_chips.png")
+		load_pixels("res://Sprites/free_chips.png")
 	],
 	"BLUEPRINT_BOOK":[
-		loadPixels("res://Sprites/blueprint.png")
+		load_pixels("res://Sprites/blueprint.png")
 	],
 	"TOOL_COLOR":[
 		[Vector2i(0,2),Vector2i(1,0),Vector2i(1,1),Vector2i(1,3),Vector2i(2,1),Vector2i(2,2),Vector2i(3,2)]
@@ -897,16 +921,16 @@ var shapes: Dictionary[String,Array] = {
 		[Vector2i(0,0),Vector2i(0,2),Vector2i(1,1),Vector2i(2,1),Vector2i(3,1)]
 	],
 	"CHIP_PACK_4":[
-		loadPixels("res://Sprites/chip_pack_4.png")
+		load_pixels("res://Sprites/chip_pack_4.png")
 	],
 	"CHIP_PACK_5":[
-		loadPixels("res://Sprites/chip_pack_5.png")
+		load_pixels("res://Sprites/chip_pack_5.png")
 	],
 	"TREMOR":[
-		loadPixels("res://Sprites/tremor.png")
+		load_pixels("res://Sprites/tremor.png")
 	],
 	"WHALE":[
-		loadPixels("res://Sprites/whale.png")
+		load_pixels("res://Sprites/whale.png")
 	],
 	"BIG_W":[
 		[Vector2i(0,0), Vector2i(0,1), Vector2i(0,2), Vector2i(1,2), Vector2i(1,3), Vector2i(2,3), Vector2i(3,3)]
@@ -924,7 +948,7 @@ var shapes: Dictionary[String,Array] = {
 		[Vector2i(0,1),Vector2i(0,2),Vector2i(0,3),Vector2i(1,0),Vector2i(1,1),Vector2i(1,3),Vector2i(1,4),Vector2i(2,0),Vector2i(2,4),Vector2i(3,0),Vector2i(3,1),Vector2i(3,3),Vector2i(3,4),Vector2i(4,1),Vector2i(4,2),Vector2i(4,3)]
 	],
 	"CURRENCY_DIAMONDS":[
-		loadPixels("res://Sprites/diamond.png")
+		load_pixels("res://Sprites/diamond.png")
 	],
 }
 
@@ -966,7 +990,7 @@ var descriptions: Dictionary[String,Dictionary] = {
 	"5_PLUS":{"name":"5 - Plus","text":"Reminds you of Switzerland, doesen't it?","type":"shape"},
 	"3_DIAG":{"name":"3 - Diagonal","text":"A diagonal line with a length of 3.","type":"shape"},
 	"3_DIAG_IN":{"name":"3 - Diagonal (Inverted)","text":"Just read the other one.","type":"shape"},
-	"7_LINE":{"name":"7 - Horizontal","text":"A line with a length of 7. Line. With 7 length. Really not that complicated. You can stop reading this now. Please stop. How long will I have to keep going? Do I have to show off to get you to stop? I can spell hippopotomonstrosesquippedaliophobia. I was hoping that would be longer so you would lose interest (haha reference) but it seems to not have worked so I'm just going to make this a really long run-on sentance (did I spell that right?) you problably won't see the compatibilities, so they're: " + ", ".join(toolsCompatibility.keys().filter(func(e): return toolsCompatibility[e].has("7_LINE"))) + " just in case you needed that. This is problably where you'll not be able to read any further, so goodbye to you if so. This is a reminder that this is a line that is 7 tiles long, in case you forgot. The end. \n\n\n\n\n\n\n\n /j lol get trolled and rickrolled never gonna give you up never gonna let you down, that's all. [INSERT SECRET HERE] blah blah bl blah blah, blah bl blah bl blah, blah blah bl blah, blah blah bl blah","type":"shape"},
+	"7_LINE":{"name":"7 - Horizontal","text":"A line with a length of 7. Line. With 7 length. Really not that complicated. You can stop reading this now. Please stop. How long will I have to keep going? Do I have to show off to get you to stop? I can spell hippopotomonstrosesquippedaliophobia. I was hoping that would be longer so you would lose interest (haha reference) but it seems to not have worked so I'm just going to make this a really long run-on sentance (did I spell that right?) you problably won't see the compatibilities, so they're: " + ", ".join(tools_compatibility.keys().filter(func(e): return tools_compatibility[e].has("7_LINE"))) + " just in case you needed that. This is problably where you'll not be able to read any further, so goodbye to you if so. This is a reminder that this is a line that is 7 tiles long, in case you forgot. The end. \n\n\n\n\n\n\n\n /j lol get trolled and rickrolled never gonna give you up never gonna let you down, that's all. [INSERT SECRET HERE] blah blah bl blah blah, blah bl blah bl blah, blah blah bl blah, blah blah bl blah","type":"shape"},
 	"5_SQC":{"name":"5 - Squircle","text":"Hey look a squircle, that sounds fun.","type":"shape"},
 	"10_SQR":{"name":"10 - Square","text":"Wow that's a big square.","type":"shape"},
 	"5_DIAG":{"name":"5 - Diagonal","text":"Spiky","type":"shape"},
@@ -1084,38 +1108,35 @@ var descriptions: Dictionary[String,Dictionary] = {
 
 
 func _ready() -> void:
-	Archipelago.connected.connect(connectScript)
-	Archipelago.disconnected.connect(disconnectScript)
+	Archipelago.connected.connect(connect_script)
+	Archipelago.disconnected.connect(disconnect_script)
 	Archipelago.remove_location.connect(func(id):
-		var item_name = gridRef.getArchipelagoLocName(id)
+		var item_name = grid_ref.get_archipelago_location_name(id)
 		if not archipelagoLocationsFound.has(item_name):
 			archipelagoLocationsFound.append(item_name))
 	
 	load_all_symbols()
 	
-	checkForDescriptions()
+	check_for_descriptions()
 	
 	var cache_result = load_data("logic_cache", true)
 	if not cache_result.is_empty():
 		shapes_logic_cache.assign(cache_result["cache"])
 	
-	var duplicatedShapes = shapes.duplicate(true)
-	
-	for i in duplicatedShapes:
-		for possibleShape in duplicatedShapes[i]:
+	var duplicated_shapes = shapes.duplicate(true)
+	for i in duplicated_shapes:
+		for possible_shape in duplicated_shapes[i]:
 			#Rotations
-			shapes[i].append(Shape.makeStandard(possibleShape.map(func(e): return Vector2i(-e.y,e.x))))
-			shapes[i].append(Shape.makeStandard(possibleShape.map(func(e): return Vector2i(-e.x,-e.y))))
-			shapes[i].append(Shape.makeStandard(possibleShape.map(func(e): return Vector2i(e.y,-e.x))))
-	
-	duplicatedShapes = Globals.shapes.duplicate(true)
-	
-	for i in duplicatedShapes:
-		for possibleShape in duplicatedShapes[i]:
+			shapes[i].append(Shape.make_standard(possible_shape.map(func(e): return Vector2i(-e.y,e.x))))
+			shapes[i].append(Shape.make_standard(possible_shape.map(func(e): return Vector2i(-e.x,-e.y))))
+			shapes[i].append(Shape.make_standard(possible_shape.map(func(e): return Vector2i(e.y,-e.x))))
+	duplicated_shapes = shapes.duplicate(true)
+	for i in duplicated_shapes:
+		for possible_shape in duplicated_shapes[i]:
 			#Reflections
-			shapes[i].append(Shape.makeStandard(possibleShape.map(func(e): return Vector2i(-e.x,e.y))))
-			shapes[i].append(Shape.makeStandard(possibleShape.map(func(e): return Vector2i(e.x,-e.y))))
-			shapes[i].append(Shape.makeStandard(possibleShape.map(func(e): return Vector2i(-e.x,-e.y))))
+			shapes[i].append(Shape.make_standard(possible_shape.map(func(e): return Vector2i(-e.x,e.y))))
+			shapes[i].append(Shape.make_standard(possible_shape.map(func(e): return Vector2i(e.x,-e.y))))
+			shapes[i].append(Shape.make_standard(possible_shape.map(func(e): return Vector2i(-e.x,-e.y))))
 	
 	for i in get_tree().current_scene.get_children(true):
 		if i is OptionButton:
@@ -1125,32 +1146,37 @@ func _ready() -> void:
 
 
 ## The method that runs on [signal AP.connected]
-func connectScript(_connInfo: ConnectionInfo, _json: Dictionary) -> void:
-	isArchipelago = true
-	Archipelago.conn.deathlink.connect(recieveDeathlink)
-	Archipelago.conn.connect("obtained_item",(func(e):gridRef.runShape((e.get_name()),Vector2i.ZERO,[],true,e)))
+func connect_script(_connInfo: ConnectionInfo, _json: Dictionary) -> void:
+	is_archipelago = true
+	Archipelago.conn.deathlink.connect(receive_deathlink)
+	Archipelago.conn.connect("obtained_item",(func(e):grid_ref.run_shape((e.get_name()),Vector2i.ZERO,[],true,e)))
 	Archipelago.conn.force_scout_all()
 	Archipelago.conn.bounce.connect(detect_bounce)
 	Archipelago.set_deathlink(is_equal_approx(Archipelago.conn.slot_data["death_link"], 1.0))
-	Archipelago.set_tag("KnockbackLink", is_equal_approx(Archipelago.conn.slot_data["knockback_link"], 1.0))
+	if "death_link_group" in Archipelago.conn.slot_data:
+		Archipelago.set_deathlink_group(Archipelago.conn.slot_data["death_link_group"])
+	if "knockback_link_group" in Archipelago.conn.slot_data:
+		knockbacklink_group = Archipelago.conn.slot_data["knockback_link_group"]
+	Archipelago.set_tag("KnockbackLink" + knockbacklink_group, is_equal_approx(Archipelago.conn.slot_data["knockback_link"], 1.0))
+	is_knockbacklink = is_equal_approx(Archipelago.conn.slot_data["knockback_link"], 1.0)
 	knockbacklink_sources = []
 	knockbacklink_sources.assign(Archipelago.conn.slot_data["knockback_link_sources"])
-	allExtraPatterns = Archipelago.conn.slot_data["needed_patterns"].map(func(e): return Shape.makeStandard(Shape.fromBooleanList(Shape.binaryOrHexToBooleanList(e)))).map(Shape.allTransformations)
+	all_extra_patterns = Archipelago.conn.slot_data["needed_patterns"].map(func(e): return Shape.make_standard(Shape.from_boolean_list(Shape.binary_or_hex_to_boolean_list(e)))).map(Shape.all_transformations)
 	blueprints_active = false
 	change_ap_links_disabled(false)
 
 
 ## The method that runs on [signal AP.disconnected]
-func disconnectScript() -> void:
-	isArchipelago = false
+func disconnect_script() -> void:
+	is_archipelago = false
 	change_ap_links_disabled(true)
 
 
 ## Sets the Archipelago Links tab visibility
 func change_ap_links_disabled(disabled := true) -> void:
-	for i in range(cameraRef.get_node("%TabBar").tab_count):
-		if cameraRef.get_node("%TabBar").get_tab_title(i) == "AP Links":
-			cameraRef.get_node("%TabBar").set_tab_disabled(i, disabled)
+	for i in range(camera_ref.get_node("%TabBar").tab_count):
+		if camera_ref.get_node("%TabBar").get_tab_title(i) == "AP Links":
+			camera_ref.get_node("%TabBar").set_tab_disabled(i, disabled)
 
 
 ## Returns true if the pattern is in logic
@@ -1162,7 +1188,7 @@ func pattern_in_logic(pattern: String) -> bool:
 	if shapes_logic_cache.has(pattern):
 		scanning_shapes = shapes_logic_cache[pattern]
 	else:
-		scanning_shapes = getScanningShapes(shapes[pattern][0], true, false)
+		scanning_shapes = get_scanning_shapes(shapes[pattern][0], true, false)
 		shapes_logic_cache[pattern] = scanning_shapes
 		#save_data("logic_cache", {"version": ProjectSettings.get_setting("application/config/version"), "cache": shapes_logic_cache})
 	
@@ -1180,7 +1206,7 @@ func pattern_in_logic(pattern: String) -> bool:
 func has_any_shape(shape_list: Array) -> bool:
 	if shape_list.has("BASE_RECT"): return true
 	for i in shape_list: 
-		if availibleShapes.has(i):
+		if available_shapes.has(i):
 			return true
 	return false
 
@@ -1205,35 +1231,35 @@ func manipulators(disregard_chips := false) -> bool:
 ## Returns a lambda of the logic required to use this [param tool]
 func can_use_tool(tool: String, disregard_chips := false) -> Callable:
 	var result: Array[String] = []
-	for toolshape in toolsCompatibility[tool]:
-		match toolshape:
+	for tool_shape in tools_compatibility[tool]:
+		match tool_shape:
 			"NONE":
 				pass
 			"BASE_RECT":
-				return func(): return availibleTools.has(tools[tool])
+				return func(): return available_tools.has(Tools[tool])
 			_:
-				if toolshape != "200_SQR" and toolshape != "50_SQR": result.append(toolshape)
+				if tool_shape != "200_SQR" and tool_shape != "50_SQR": result.append(tool_shape)
 	
 	if result.is_empty():
 		return func(): return false
 	elif not disregard_chips:
-		return func (): return (has_any_shape(result) or get_additional_compatibilities_logic(tool)) and availibleTools.has(tools[tool])
+		return func (): return (has_any_shape(result) or get_additional_compatibilities_logic(tool)) and available_tools.has(Tools[tool])
 	else:
-		return func(): return has_any_shape(result) and availibleTools.has(tools[tool])
+		return func(): return has_any_shape(result) and available_tools.has(Tools[tool])
 
 
 ## Gets compatibility logic for the [param tool]
 func get_additional_compatibilities_logic(tool: String) -> bool:
-	for shapeIndex in range(len(additionalCompatibilities[tool])):
-		match additionalCompatibilities[tool][shapeIndex]:
+	for shapeIndex in range(len(ADDITIONAL_COMPATIBILITIES[tool])):
+		match ADDITIONAL_COMPATIBILITIES[tool][shapeIndex]:
 			"NONE":
 				pass
 			"BASE_RECT":
-				if compatibilityChips >= shapeIndex:
+				if compatibility_chips >= shapeIndex:
 					return true
 			_:
-				if Globals.availibleShapes.has(additionalCompatibilities[tool][shapeIndex]):
-					if compatibilityChips >= shapeIndex:
+				if Globals.available_shapes.has(ADDITIONAL_COMPATIBILITIES[tool][shapeIndex]):
+					if compatibility_chips >= shapeIndex:
 						return true
 	return false
 
@@ -1246,12 +1272,12 @@ func load_all_symbols() -> void:
 
 
 func load_one_symbol(symbol: String, description: String) -> void:
-	shapes["SYMBOL_" + symbol] = [loadSymbol(symbol)]
+	shapes["SYMBOL_" + symbol] = [load_symbol(symbol)]
 	descriptions["SYMBOL_" + symbol] = {"name": "Symbol " + symbol, "text": description, "type": "action"}
 
 
 ## A method to get the description for the pattern [param key]
-func getDescriptionText(key:String) -> String:
+func get_description_text(key:String) -> String:
 	var result = ""
 	if descriptions.has(key):
 		for query in descriptions[key]:
@@ -1263,40 +1289,40 @@ func getDescriptionText(key:String) -> String:
 				"type":
 					match descriptions[key][query]:
 						"tool":
-							var regCompatibility = toolsCompatibility[key].filter(func(e): return e != "NONE")
-							if not regCompatibility.is_empty():
-								result += "\n\nCompatibility: " + ", ".join(regCompatibility)
-							var moreCompatibility = additionalCompatibilities[key].filter(func(e): return not safeGet(unlockedCompatibilities,key,[]).has(e))
-							if not moreCompatibility.is_empty():
-								result += "\n\nLocked Compatibility: " + ", ".join(moreCompatibility)
+							var reg_compatibility = tools_compatibility[key].filter(func(e): return e != "NONE")
+							if not reg_compatibility.is_empty():
+								result += "\n\nCompatibility: " + ", ".join(reg_compatibility)
+							var more_compatibility = ADDITIONAL_COMPATIBILITIES[key].filter(func(e): return not safe_get(unlocked_compatibilities,key,[]).has(e))
+							if not more_compatibility.is_empty():
+								result += "\n\nLocked Compatibility: " + ", ".join(more_compatibility)
 						"shape":
-							var regCompatibility = toolsCompatibility.keys().filter(func(e): return toolsCompatibility[e].has(key))
-							if not regCompatibility.is_empty():
-								result += "\n\nCompatibility: " + ", ".join(toolsCompatibility.keys().filter(func(e): return toolsCompatibility[e].has(key)))
-							var moreCompatibility = additionalCompatibilities.keys().filter(func(e): return not safeGet(unlockedCompatibilities,e,[]).has(key) and additionalCompatibilities[e].has(key))
-							if not moreCompatibility.is_empty():
-								result += "\n\nLocked Compatibility: " + ", ".join(moreCompatibility)
+							var reg_compatibility = tools_compatibility.keys().filter(func(e): return tools_compatibility[e].has(key))
+							if not reg_compatibility.is_empty():
+								result += "\n\nCompatibility: " + ", ".join(tools_compatibility.keys().filter(func(e): return tools_compatibility[e].has(key)))
+							var more_compatibility = ADDITIONAL_COMPATIBILITIES.keys().filter(func(e): return not safe_get(unlocked_compatibilities,e,[]).has(key) and ADDITIONAL_COMPATIBILITIES[e].has(key))
+							if not more_compatibility.is_empty():
+								result += "\n\nLocked Compatibility: " + ", ".join(more_compatibility)
 						"action":
 							pass
 							#if shapes.has(key):
 								#result += "\n\nPattern:\n" + visualize(shapes[key].pick_random())
 				"other":
-					for otherVal in descriptions[key][query]:
-						match otherVal:
+					for other_val in descriptions[key][query]:
+						match other_val:
 							"MC_TOOL":
 								result += "\n\nMaterial: " + mcToolLevel.capitalize()
 							"MC_BLOCK":
-								result += "\n\nBlocks: " + str(mcBlocks) + " / " + str(64 * mcInventoryLevel)
+								result += "\n\nBlocks: " + str(mc_blocks) + " / " + str(64 * mc_inventory_level)
 							"CURRENCY":
 								result += "\n\nAmount: " + str(currencies[key.replace("CURRENCY_","")])
 							"CHIP_PACK":
-								result += "\n\nCompatibility Chips: " + str(compatibilityChips)
+								result += "\n\nCompatibility Chips: " + str(compatibility_chips)
 	result = result.right(-2)
 	return result
 
 
 ## A method to get nodes as descriptions for the pattern [param key]
-func getComplexDescription(key:String) -> Array[Control]:
+func get_complex_description(key:String) -> Array[Control]:
 	var result : Array[Control] = []
 	if descriptions.has(key):
 		for query in descriptions[key]:
@@ -1317,14 +1343,14 @@ func getComplexDescription(key:String) -> Array[Control]:
 								copyButton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 								copyButton.name = "CopyButton"
 								copyButton.text = "Copy\n(Ctrl C)"
-								copyButton.pressed.connect(func(): cameraRef.copyShape(shape.binary_format))
+								copyButton.pressed.connect(func(): camera_ref.copyShape(shape.binary_format))
 								container.add_child(copyButton)
 								
 								var pinButton = Button.new()
 								pinButton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 								pinButton.name = "PinButton"
 								pinButton.text = "Pin\n(Ctrl P)"
-								pinButton.pressed.connect(func(): cameraRef.pinShape(shape.binary_format))
+								pinButton.pressed.connect(func(): camera_ref.pinShape(shape.binary_format))
 								container.add_child(pinButton)
 								
 								result.append(container)
@@ -1342,7 +1368,7 @@ func getComplexDescription(key:String) -> Array[Control]:
 
 
 ## A pattern loader for symbols
-static func loadSymbol(symbol: String, font_image_path := "res://Sprites/font_image.png"):
+static func load_symbol(symbol: String, font_image_path := "res://Sprites/font_image.png"):
 	var index = ord(symbol) - 32
 	var offset = index * 4
 	var image = load(font_image_path).get_image()
@@ -1355,8 +1381,8 @@ static func loadSymbol(symbol: String, font_image_path := "res://Sprites/font_im
 
 
 ## A pattern loader, loads pixels from an image given with the path [param imagePath]
-static func loadPixels(imagePath: String):
-	var image:Image = load(imagePath).get_image()
+static func load_pixels(image_path: String):
+	var image: Image = load(image_path).get_image()
 	if image.is_compressed(): image.decompress()
 	var result = []
 	for x in range(image.get_size().x):
@@ -1367,15 +1393,15 @@ static func loadPixels(imagePath: String):
 
 
 ## A structure loader, loads cells from a gridmap scene given with the path [param scenePath]
-static func loadVoxels(scenePath:String):
+static func load_voxels(scenePath:String):
 	var gridmap: GridMap = load(scenePath).instantiate()
 	return gridmap.get_used_cells()
 
 
 ## A shape loader, takes them from the shape data [param shape]
-static func loadShape(shape:Dictionary) -> Array:
+static func load_shape(shape:Dictionary) -> Array:
 	var loader = preload("res://Scripts/random_generation.gd")
-	return loader.makeStandard(loader.getShape(Vector3i.ZERO,shape))
+	return Shape.make_standard(loader.get_shape(Vector3i.ZERO,shape))
 
 
 ## Returns the pattern as text visualization
@@ -1387,22 +1413,22 @@ static func visualize(pattern:Array) -> String:
 		var strip = ""
 		for x in range(length + 1):strip += " "
 		for point in pattern.filter(func(e): return e.y == i):
-			var tempStrip = strip.split("")
-			tempStrip[point.x] = "%"
-			strip = "".join(tempStrip)
+			var temp_strip = strip.split("")
+			temp_strip[point.x] = "%"
+			strip = "".join(temp_strip)
 		result += strip + "\n"
 	
 	return result
 
 
 ## Tests all possible patterns
-func testShapes(length:int) -> void:
+func test_shapes(length:int) -> void:
 	var amounts = {}
-	var bitGrid = getBits(roundi(length ** 2))
-	bitGrid = bitGrid.map(Shape.toCells)
+	var bit_grid = get_bits(roundi(length ** 2))
+	bit_grid = bit_grid.map(Shape.to_cells)
 	
-	for i in bitGrid:
-		for shape in gridRef.checkForShapes(gridRef.removeExtras(i)):
+	for i in bit_grid:
+		for shape in grid_ref.check_for_shapes(grid_ref.remove_extras(i)):
 			if amounts.has(shape):
 				amounts[shape] += 1
 			else:
@@ -1413,30 +1439,30 @@ func testShapes(length:int) -> void:
 
 
 ## Gets possible bit arrays
-static func getBits(length:int) -> Array:
+static func get_bits(length: int) -> Array:
 	if length <= 1: return [[false],[true]]
 	
 	var result = []
-	for i in getBits(length - 1):
+	for i in get_bits(length - 1):
 		result.append(i + [false])
 		result.append(i + [true])
 	return result
 
 
 ## Gets the max length for the shape, as in it'll return 3 if it fits in a 3 by 3 grid
-func size(shape:Array) -> int:
+func size(shape: Array) -> int:
 	return [shape.map(func(e): return e.x).max(),shape.map(func(e): return e.y).max()].max() + 1
 
 
 ## Checks for the existance of decriptions on patterns
-func checkForDescriptions() -> void:
+func check_for_descriptions() -> void:
 	for i in shapes:
-		if not descriptions.has(i) and not structureShapes.has(i) and not enemySpawnShapes.has(i):
+		if not descriptions.has(i) and not structure_shapes.has(i) and not ENEMY_SPAWN_SHAPES.has(i):
 			printerr("No description for " + i)
 
 
 ## Returns all action names
-func getActions() -> Array:
+func get_actions() -> Array:
 	return descriptions.keys().filter(
 		func(e): 
 			if descriptions[e].has("type"): return descriptions[e].type == "action"
@@ -1444,66 +1470,75 @@ func getActions() -> Array:
 
 
 ## Gets your name in archipelago
-func archipelagoName() -> String:
-	return Archipelago.conn.get_player().get_name() if Globals.isArchipelago else ""
+func archipelago_name() -> String:
+	return Archipelago.conn.get_player().get_name() if Globals.is_archipelago else ""
 
 
 ## Resets the grid when you fall off
-func reset(trueDeath:bool=(not playerRef.get_parent().get_node("Bounds").get_overlapping_bodies().has(playerRef)),fromDeathlink:=false) -> void:
-	if trueDeath:
-		for i in playerRef.get_parent().get_node("StructureParent").get_children():
+func reset(true_death: bool = (not player_ref.get_parent().get_node("Bounds").get_overlapping_bodies().has(player_ref)), from_deathlink := false) -> void:
+	if true_death:
+		for i in player_ref.get_parent().get_node("StructureParent").get_children():
 			i.queue_free()
-		respawnPoint = Vector3(0,2,0)
-		gridRef.clear()
+		respawn_point = Vector3(0,2,0)
+		grid_ref.clear()
 		for x in range(3):
 			for y in range(3):
-				gridRef.set_cell_item(Vector3i(x-1,0,y-1),0)
+				grid_ref.set_cell_item(Vector3i(x-1,0,y-1),0)
 		for i in shapes["START"][0]:
-			gridRef.set_cell_item(Vector3i(i.x-1,0,i.y-1),1)
-		if not fromDeathlink and isArchipelago and Archipelago.is_deathlink():
-			sendDeathlink()
+			grid_ref.set_cell_item(Vector3i(i.x-1,0,i.y-1),1)
+		if not from_deathlink and is_archipelago and Archipelago.is_deathlink():
+			send_deathlink()
 	
-	if not bedPattern.is_empty() and respawnPoint != Vector3(0,2,0):
+	if not bed_pattern.is_empty() and respawn_point != Vector3(0,2,0):
 		var result = {}
-		for i in bedPattern:
-			result[i] = (gridRef.get_cell_item(gridRef.vector2to3(i)))
-		if not gridRef.checkForShapes(gridRef.removeExtras(result),false).has("BED"):
-			respawnPoint = Vector3(0,2,0)
-			bedPattern = []
+		for i in bed_pattern:
+			result[i] = (grid_ref.get_cell_item(grid_ref.vector_2_to_3(i)))
+		if not grid_ref.check_for_shapes(grid_ref.remove_extras(result),false).has("BED"):
+			respawn_point = Vector3(0,2,0)
+			bed_pattern = []
 	
-	playerRef.position = Globals.respawnPoint
-	playerRef.velocity = Vector3.ZERO
-	playerRef.strength = 0.0
+	player_ref.position = Globals.respawn_point
+	player_ref.velocity = Vector3.ZERO
+	player_ref.strength = 0.0
 
 
 ## Sends the deathlink packet, accounting for amnesty
-func sendDeathlink() -> void:
+func send_deathlink() -> void:
 	current_deathlink_amnesty += 1
 	if current_deathlink_amnesty >= deathlink_amnesty:
 		current_deathlink_amnesty = 0
-		var deathCause = deathlinkMessages.pick_random() % archipelagoName()
-		Archipelago.conn.send_deathlink(deathCause)
+		var death_cause = DEATHLINK_MESSAGES.pick_random() % archipelago_name()
+		Archipelago.conn.send_deathlink(death_cause)
+		
+		if extra_link_groups.has("DeathLink"):
+			if not extra_link_groups["DeathLink"].is_empty():
+				var cmd: Dictionary = {"data": {}}
+				cmd["data"]["cause"] = death_cause
+				cmd["data"]["source"] = Archipelago.conn.get_player_name(-1, false)
+				cmd["data"]["time"] = Archipelago.last_sent_deathlink_time
+				for i in extra_link_groups["DeathLink"]:
+					Archipelago.conn.send_bounce(cmd, [], [], ["DeathLink" + i])
 
 
-## Recieves the deathlink and resets the player
-func recieveDeathlink(_source:String,cause:String,_json:Dictionary) -> void:
+## receives the deathlink and resets the player
+func receive_deathlink(_source:String,cause:String,_json:Dictionary) -> void:
 	current_deathlink_grace += 1
 	if current_deathlink_grace >= deathlink_grace:
 		current_deathlink_grace = 0
 		reset(true, true)
-		gridRef.trigger_popup("Archipelago Deathlink: " + cause,gridRef.popupTypes.ARCHIPELAGO_DEATHLINK)
+		grid_ref.trigger_popup("Archipelago Deathlink: " + cause, grid_ref.PopupTypes.ARCHIPELAGO_DEATHLINK)
 
 
 ## Reffers the bounce packet to the correct function
 func detect_bounce(json: Dictionary) -> void:
 	if json.has("tags"):
 		if json["tags"].has("KnockbackLink"):
-			recieve_knockbacklink(json["data"])
+			receive_knockbacklink(json["data"])
 
 
 ## Sends the knockbacklink packet
 func send_knockbacklink(knockback: Vector3, cause := "%s was hit by an enemy") -> void:
-	if not Globals.isArchipelago:
+	if not Globals.is_archipelago:
 		return
 	if Archipelago.has_tag("KnockbackLink"):
 		knockback *= knockbacklink_multiplier
@@ -1512,85 +1547,98 @@ func send_knockbacklink(knockback: Vector3, cause := "%s was hit by an enemy") -
 		cmd["data"]["cause"] = cause % Archipelago.conn.get_player().get_name()
 		cmd["data"]["time"] = Time.get_unix_time_from_system()
 		cmd["data"]["value"] = {"x": knockback.x, "y": knockback.y, "z": knockback.z}
-		Archipelago.conn.send_bounce(cmd, [] as Array[String], [] as Array[String], ["KnockbackLink"] as Array[String])
+		Archipelago.conn.send_bounce(cmd, [] as Array[String], [] as Array[String], ["KnockbackLink" + knockbacklink_group] as Array[String])
+		
+		if extra_link_groups.has("KnockbackLink"):
+			if not extra_link_groups["KnockbackLink"].is_empty():
+				for i in extra_link_groups["KnockbackLink"]:
+					Archipelago.conn.send_bounce(cmd, [], [], ["KnockbackLink" + i])
 
 
-## Recieves the knockbacklink packet and gives the player knockback
-func recieve_knockbacklink(data: Dictionary) -> void:
+## receives the knockbacklink packet and gives the player knockback
+func receive_knockbacklink(data: Dictionary) -> void:
 	if data["source"] != Archipelago.conn.get_player_name(-1, false):
-		playerRef.takeKnockback(Vector3(data["value"]["x"], data["value"]["y"], data["value"]["z"]) / knockbacklink_multiplier, data["cause"], false)
-		gridRef.trigger_popup(data["cause"], gridRef.popupTypes.STATUS_EFFECT)
+		player_ref.take_knockback(Vector3(data["value"]["x"], data["value"]["y"], data["value"]["z"]) / knockbacklink_multiplier, data["cause"], false)
+		grid_ref.trigger_popup(data["cause"], grid_ref.PopupTypes.STATUS_EFFECT)
 
 
 ## Returns the max size of the pattern
-func maxLength(list: Array) -> int:
+func max_length(list: Array) -> int:
 	var result = list[0].x
 	for i in list:
-		if i.x > result: result = i.x
-		if i.y > result: result = i.y
+		if i.x > result: 
+			result = i.x
+		if i.y > result: 
+			result = i.y
 	return result
 
 
 ## Saves the game to a [param slot]
-func saveSlot(slot:int=currentSlot) -> void:
+func save_slot(slot: int = current_slot) -> void:
 	if slot == -1:
 		slot = Array(DirAccess.open("user://Data/").get_files()).filter(func(e): return str(e).contains("save")).map(func(e): return int(str(e).replace("save","").replace(".dat",""))).max() + 1
 	
-	if not DirAccess.dir_exists_absolute("user://Data/"): DirAccess.make_dir_absolute("user://Data/")
-	if not FileAccess.file_exists("user://Data/save"+str(slot)+".dat"): FileAccess.open("user://Data/save"+str(slot)+".dat",FileAccess.WRITE)
+	if not DirAccess.dir_exists_absolute("user://Data/"): 
+		DirAccess.make_dir_absolute("user://Data/")
+	if not FileAccess.file_exists("user://Data/save%d.dat" % slot): 
+		FileAccess.open("user://Data/save%d.dat" % slot, FileAccess.WRITE)
 	
-	var file = FileAccess.open("user://Data/save"+str(slot)+".dat",FileAccess.WRITE)
+	var file = FileAccess.open("user://Data/save%d.dat" % slot, FileAccess.WRITE)
 	
-	var chipAmount = compatibilityChips
-	for i in unlockedCompatibilities.values():
-		chipAmount += len(i)
+	var chip_amount = compatibility_chips
+	for i in unlocked_compatibilities.values():
+		chip_amount += len(i)
 	
 	var data = {
-		"actionsScanned":actionsScanned,
-		"availibleTools":availibleTools,
-		"availibleShapes":availibleShapes,
+		"actions_scanned":actions_scanned,
+		"available_tools":available_tools,
+		"available_shapes":available_shapes,
 		"mcToolLevel":mcToolLevel,
-		"mcBlocks":mcBlocks,
+		"mc_blocks":mc_blocks,
 		"currencies":currencies,
-		"respawnPoint":respawnPoint,
-		"bedPattern":bedPattern,
+		"respawn_point":respawn_point,
+		"bed_pattern":bed_pattern,
 		"archipelagoLocationsFound":archipelagoLocationsFound,
-		"compatibilityChips":chipAmount,
-		"chipPackAmounts":chipPackAmounts,
+		"compatibility_chips":chip_amount,
+		"chip_pack_amounts":chip_pack_amounts,
 		"blueprints_achieved":blueprints_achieved,
 		"blueprint_shapes_achieved":blueprint_shapes_achieved,
 		"version":ProjectSettings.get_setting("application/config/version"),
 	}
-	#data = toDictionary((func(e): return get(e)),VARS_TO_SAVE)
+	#data = to_dictionary((func(e): return get(e)),VARS_TO_SAVE)
 	file.store_line(JSON.stringify(data))
 	
-	cameraRef.updateSaves()
+	camera_ref.updateSaves()
 
 
 ## Loads the game from a [param slot]
-func loadSlot(slot:int) -> void:
+func load_slot(slot:int) -> void:
 	if not DirAccess.dir_exists_absolute("user://Data/"): DirAccess.make_dir_absolute("user://Data/")
-	if not FileAccess.file_exists("user://Data/save"+str(slot)+".dat"): FileAccess.open("user://Data/save"+str(slot)+".dat",FileAccess.WRITE)
-	var file = FileAccess.open("user://Data/save"+str(slot)+".dat",FileAccess.READ)
+	if not FileAccess.file_exists("user://Data/save%d.dat" % slot): FileAccess.open("user://Data/save%d.dat" % slot,FileAccess.WRITE)
+	var file = FileAccess.open("user://Data/save%d.dat" % slot,FileAccess.READ)
 	var data = JSON.parse_string(file.get_as_text())
-	for i in data:
+	for i: String in data:
 		if i in self:
 			#print(data[i])
 			set(i,data[i])
 			#print(get(i))
+		elif i.to_snake_case() in self:
+			set(i.to_snake_case(), data[i])
 		elif i == "version":
 			if ProjectSettings.get_setting("application/config/version") != i:
 				shapes_logic_cache = {}
-	unlockedCompatibilities = {}
-	currentSlot = slot
-	cameraRef.updateSaves()
+	unlocked_compatibilities = {}
+	current_slot = slot
+	camera_ref.updateSaves()
 
 
 func save_data(file_name: String, data: Dictionary) -> void:
 	var compressed = JSON.stringify(data)
 	
-	if not DirAccess.dir_exists_absolute("user://Data/"): DirAccess.make_dir_absolute("user://Data/")
-	if not FileAccess.file_exists("user://Data/" + file_name + ".dat"): FileAccess.open("user://Data/" + file_name + ".dat",FileAccess.WRITE)
+	if not DirAccess.dir_exists_absolute("user://Data/"): 
+		DirAccess.make_dir_absolute("user://Data/")
+	if not FileAccess.file_exists("user://Data/" + file_name + ".dat"): 
+		FileAccess.open("user://Data/" + file_name + ".dat",FileAccess.WRITE)
 	
 	var file = FileAccess.open("user://Data/" + file_name + ".dat",FileAccess.WRITE)
 	
@@ -1598,12 +1646,15 @@ func save_data(file_name: String, data: Dictionary) -> void:
 
 
 func load_data(file_name: String, from_res := false) -> Dictionary:
-	if not DirAccess.dir_exists_absolute("user://Data/"): DirAccess.make_dir_absolute("user://Data/")
-	if not FileAccess.file_exists("user://Data/" + file_name + ".dat") or from_res: 
-		var write_file = FileAccess.open("user://Data/" + file_name + ".dat",FileAccess.WRITE)
+	var file_path = "user://Data/%s.dat" % file_name
+	
+	if not DirAccess.dir_exists_absolute("user://Data/"): 
+		DirAccess.make_dir_absolute("user://Data/")
+	if not FileAccess.file_exists(file_path) or from_res: 
+		var write_file = FileAccess.open(file_path, FileAccess.WRITE)
 		write_file.store_line("{}")
-		if FileAccess.file_exists("res://Data/" + file_name + ".dat"):
-			var read_file = FileAccess.open("res://Data/" + file_name + ".dat",FileAccess.READ)
+		if FileAccess.file_exists(file_path.replace("user://", "res://")):
+			var read_file = FileAccess.open(file_path.replace("user://", "res://"), FileAccess.READ)
 			var read_data = JSON.parse_string(read_file.get_as_text())
 			if not read_data is Dictionary:
 				read_data = {}
@@ -1611,7 +1662,7 @@ func load_data(file_name: String, from_res := false) -> Dictionary:
 			return read_data
 		return {}
 	
-	var file = FileAccess.open("user://Data/" + file_name + ".dat",FileAccess.READ)
+	var file = FileAccess.open(file_path, FileAccess.READ)
 	var data = JSON.parse_string(file.get_as_text())
 	if not data is Dictionary:
 		data = {}
@@ -1619,7 +1670,7 @@ func load_data(file_name: String, from_res := false) -> Dictionary:
 
 
 ## Converts the [param list] to a [Dictionary] using the [param function] on each key
-func toDictionary(function:Callable,list:Array) -> Dictionary:
+func to_dictionary(function: Callable, list: Array) -> Dictionary:
 	var result = {}
 	for i in list:
 		result[i] = function.call(i)
@@ -1627,9 +1678,9 @@ func toDictionary(function:Callable,list:Array) -> Dictionary:
 
 
 ## Safely gets the value of [param key] in the [param dictionary]
-static func safeGet(dictionary:Dictionary,key,fallback,setValue:=false):
+static func safe_get(dictionary: Dictionary, key, fallback, set_value := false):
 	if not dictionary.has(key):
-		if setValue:
+		if set_value:
 			dictionary[key] = fallback
 		else:
 			return fallback
@@ -1637,7 +1688,7 @@ static func safeGet(dictionary:Dictionary,key,fallback,setValue:=false):
 
 
 ## Returns true if [param array] has all of the values in [param all]
-static func arrayHasAll(array:Array,all:Array) -> bool:
+static func array_has_all(array: Array, all: Array) -> bool:
 	for i in all:
 		if not array.has(i): 
 			return false
@@ -1645,7 +1696,7 @@ static func arrayHasAll(array:Array,all:Array) -> bool:
 
 
 ## Returns true if [param array] has any of the values in [param any]
-static func arrayHasAny(array: Array, any: Array) -> bool:
+static func array_has_any(array: Array, any: Array) -> bool:
 	for i in any:
 		if array.has(i):
 			return true
@@ -1653,82 +1704,83 @@ static func arrayHasAny(array: Array, any: Array) -> bool:
 
 
 ## Checks if the given [param pattern] can fit (in any transformation) inside of [param shape].
-static func canPatternFit(shape:Array,pattern:Array) -> bool:
-	if shape.is_empty(): return false
-	if pattern.is_empty(): return false
+static func can_pattern_fit(shape: Array, pattern: Array) -> bool:
+	if shape.is_empty() or pattern.is_empty(): 
+		return false
 	
-	var typedShape: Array[Vector2i] = []
-	typedShape.assign(shape)
-	shape = Shape.makeStandard(typedShape)
-	var shapeSize = Vector2i(shape.map(func(e): return e.x).max(),shape.map(func(e): return e.y).max()) + Vector2i.ONE
+	var typed_shape: Array[Vector2i] = []
+	typed_shape.assign(shape)
+	shape = Shape.make_standard(typed_shape)
+	var shape_size = Vector2i(shape.map(func(e): return e.x).max(),shape.map(func(e): return e.y).max()) + Vector2i.ONE
 	
-	for i in Shape.allTransformations(pattern, true, shapeSize):
-		#print(visualize(i))
-		if arrayHasAll(shape,i):
+	for i in Shape.all_transformations(pattern, true, shape_size):
+		if array_has_all(shape,i):
 			return true
 	return false
 
 
-## Gets all the [member allToolShapes] that [param pattern] can fit into.
-func getScanningShapes(pattern:Array, return_early := false, exclude_big := false) -> Array:
+## Gets all the [member ALL_TOOL_SHAPES] that [param pattern] can fit into.
+func get_scanning_shapes(pattern: Array, return_early := false, exclude_big := false) -> Array:
 	var result = []
-	var modified_shapes = allToolShapes.duplicate_deep()
+	var modified_shapes = ALL_TOOL_SHAPES.duplicate_deep()
 	if exclude_big:
 		modified_shapes.erase("200_SQR")
 		modified_shapes.erase("50_SQR")
 	
 	for i in modified_shapes:
-		if canPatternFit(gridRef.getShape(Vector3i.ZERO,modified_shapes[i]), pattern):
+		if can_pattern_fit(grid_ref.get_shape(Vector3i.ZERO ,modified_shapes[i]), pattern):
 			if i == "BASE_RECT" and return_early: return ["BASE_RECT"]
 			result.append(i)
-	return result#allToolShapes.keys().filter(func(e): return canPatternFit(gridRef.getShape(Vector3i.ZERO,allToolShapes[e]), pattern))
+	return result
 
 
 ## Returns all shapes that each pattern in [member shapes] can fit into.
-func allScanningShapes(noActions := false, asText := false) -> Dictionary:
+func all_scanning_shapes(no_actions := false, as_text := false) -> Dictionary:
 	var result = {}
-	var actions = getActions()
-	for pattern in shapes.keys().filter(func(e): return not noActions or not actions.has(e)):
-		if asText:
-			result[pattern] = getPatternLogic(shapes[pattern][0], pattern)
+	var actions = get_actions()
+	for pattern in shapes.keys().filter(func(e): return not no_actions or not actions.has(e)):
+		if as_text:
+			result[pattern] = get_pattern_logic(shapes[pattern][0], pattern)
 		else:
-			result[pattern] = getScanningShapes(shapes[pattern][0])
+			result[pattern] = get_scanning_shapes(shapes[pattern][0])
 	return result
 
 
 ## Gets a string of logic for this [param pattern]
-func getPatternLogic(pattern: Array, pattern_name := "PATTERN") -> String:
-	if pattern.is_empty(): return ""#pattern_name + ", Never in logic"
+func get_pattern_logic(pattern: Array, pattern_name := "PATTERN") -> String:
+	if pattern.is_empty(): 
+		return ""
+	
 	var pattern_size = [pattern.map(func(e): return e.x).max(),pattern.map(func(e): return e.y).max()].max() + 1
-	var compatible_shapes = getScanningShapes(pattern,true)
+	var compatible_shapes = get_scanning_shapes(pattern,true)
 	
 	if compatible_shapes.has("BASE_RECT"):
-		return ""#pattern_name + ", Always in logic"
+		return ""
 	
 	var full_box = []
 	for x in range(pattern_size):
 		for y in range(pattern_size):
 			full_box.append(Vector2i(x,y))
-	var box_compatibility = getScanningShapes(full_box)
+	var box_compatibility = get_scanning_shapes(full_box)
 	compatible_shapes = compatible_shapes.filter(func(e): return not box_compatibility.has(e))
 	
-	return "item_logic.set_pattern_logic(\"" + pattern_name + "\", " + str(pattern_size) + (")" if compatible_shapes.is_empty() else (", " + str(compatible_shapes) + ")"))
+	return "item_logic.set_pattern_logic\"%s\", %d" % [pattern_name, pattern_size] + (")" if compatible_shapes.is_empty() else (", " + str(compatible_shapes) + ")"))
 
 
 ## Returns all chips used to unlock compatibilities
-func freeCompatibilityChips() -> void:
-	for i in unlockedCompatibilities.values():
-		compatibilityChips += len(i)
-	unlockedCompatibilities = {}
+func free_compatibility_chips() -> void:
+	for i in unlocked_compatibilities.values():
+		compatibility_chips += len(i)
+	unlocked_compatibilities = {}
 
 
 ## Gets the color for this [param tool]
-func getToolColor(tool: String) -> Color:
+func get_tool_color(tool: String) -> Color:
 	var result = Color(0.08,0.08,0.08)
 	if not tool.is_empty():
-		if Globals.tools.has(tool):
-			var library:MeshLibrary = preload("res://Sprites/MeshLibraries/OutlinerMeshLibrary.tres")
-			result = (library.get_item_mesh(Globals.tools[tool]).surface_get_material(0).albedo_color)
+		if Globals.Tools.has(tool):
+			var library: MeshLibrary = preload("res://Sprites/MeshLibraries/OutlinerMeshLibrary.tres")
+			result = (library.get_item_mesh(Globals.Tools[tool]).surface_get_material(0).albedo_color)
 			result.a = 1
 			result.v -= 0.2
 	return result
@@ -1745,25 +1797,25 @@ class Shape extends Resource: ## Class for pattern format changes and manipulati
 	var binary_format: String:
 		set(value):
 			universal_format = []
-			universal_format.assign(fromBooleanList(binaryOrHexToBooleanList(value)))
+			universal_format.assign(from_boolean_list(binary_or_hex_to_boolean_list(value)))
 		get():
-			return shapeToBinary(universal_format)
+			return shape_to_binary(universal_format)
 	
 	## Data as a hexadecimal string (starting with 0x) and is a compressed version of [member binary_format]
 	var hexadecimal_format: String:
 		set(value):
 			universal_format = []
-			universal_format.assign(fromBooleanList(binaryOrHexToBooleanList(value)))
+			universal_format.assign(from_boolean_list(binary_or_hex_to_boolean_list(value)))
 		get():
-			return binaryToHex(shapeToBinary(universal_format))
+			return binary_to_hex(shape_to_binary(universal_format))
 	
 	## Data as an image
 	var image_format: ImageTexture:
 		set(value):
 			universal_format = []
-			universal_format.assign(decodeImage(value))
+			universal_format.assign(decode_image(value))
 		get():
-			return getImageFromList(universal_format)
+			return get_image_from_list(universal_format)
 	
 	## Data as the pattern name in [member Globals.shapes]
 	var pattern_name_format: String:
@@ -1773,12 +1825,12 @@ class Shape extends Resource: ## Class for pattern format changes and manipulati
 				if Globals.shapes.has(value):
 					var typedValue : Array[Vector2i]
 					typedValue.assign(Globals.shapes[value][0])
-					universal_format = makeStandard(typedValue)
+					universal_format = make_standard(typedValue)
 			pattern_name_format = value
 		get():
 			if pattern_name_format.is_empty():
 				for shape in Globals.shapes:
-					if Globals.shapes[shape].has(makeStandard(universal_format)):
+					if Globals.shapes[shape].has(make_standard(universal_format)):
 						pattern_name_format = shape
 						break
 			return pattern_name_format
@@ -1787,16 +1839,10 @@ class Shape extends Resource: ## Class for pattern format changes and manipulati
 	var icon_format: ImageTexture:
 		set(value):
 			universal_format = []
-			universal_format.assign(decodeImage(value,false,Color.WHITE,value.get_image().get_pixel(0,0),Color.DARK_GRAY,1))
+			universal_format.assign(decode_image(value, false, Color.WHITE, value.get_image().get_pixel(0,0), Color.DARK_GRAY, 1))
 		get():
-			var backgroundColor := Globals.getToolColor(pattern_name_format)
-			#if pattern_name_format != "":
-				#if Globals.tools.has(pattern_name_format):
-					#var library:MeshLibrary = preload("res://Sprites/MeshLibraries/OutlinerMeshLibrary.tres")
-					#backgroundColor = (library.get_item_mesh(Globals.tools[pattern_name_format]).surface_get_material(0).albedo_color)
-					#backgroundColor.a = 1
-					#backgroundColor.v -= 0.2
-			return getImageFromList(universal_format,false,Color.WHITE,backgroundColor,Color.DARK_GRAY,1)
+			var background_color := Globals.get_tool_color(pattern_name_format)
+			return get_image_from_list(universal_format, false, Color.WHITE, background_color, Color.DARK_GRAY, 1)
 	
 	
 	func _init(value: Array[Vector2i] = []) -> void:
@@ -1804,17 +1850,17 @@ class Shape extends Resource: ## Class for pattern format changes and manipulati
 	
 	
 	## Rotates the points (in [member universal_format]), with [param clockwise] defining the direction
-	static func rotatePoints(points:Array[Vector2i],clockwise:=true) -> Array[Vector2i]:
-		var result:Array[Vector2i] = []
+	static func rotate_points(points: Array[Vector2i], clockwise := true) -> Array[Vector2i]:
+		var result: Array[Vector2i] = []
 		
 		for i in points:
 			result.append(Vector2i(i.y,-i.x) if clockwise else Vector2i(-i.y,i.x))
 		
-		return makeStandard(result)
+		return make_standard(result)
 	
 	
 	## Standardizes the [param list] (in [member universal_format]) to make sure it can be recognised
-	static func makeStandard(list:Array) -> Array[Vector2i]:
+	static func make_standard(list:Array) -> Array[Vector2i]:
 		if list.is_empty(): return []
 		var mins = list[0]
 		for i in list:
@@ -1823,47 +1869,45 @@ class Shape extends Resource: ## Class for pattern format changes and manipulati
 			if i.y < mins.y:
 				mins.y = i.y
 		
-		var modified:Array[Vector2i] = []
+		var modified: Array[Vector2i] = []
 		modified.assign(list.map(func(e): return e - mins))
 		modified.sort()
 		return modified
 	
 	
 	## Encodes the [param shape] (in [member universal_format]) to [member binary_format]
-	static func shapeToBinary(shape:Array) -> String:
+	static func shape_to_binary(shape:Array) -> String:
 		if shape.is_empty(): return ""
 		var result = ""
 		
-		shape = makeStandard(shape)
+		shape = make_standard(shape)
 		
 		var maxVector = Vector2i(
 			shape.map(func(e): return e.x).max() + 1,
 			shape.map(func(e): return e.y).max() + 1
 		)
 		
-		for x in range([maxVector.x,maxVector.y].max()):
-			for y in range([maxVector.x,maxVector.y].max()):
+		for x in range([maxVector.x, maxVector.y].max()):
+			for y in range([maxVector.x, maxVector.y].max()):
 				result += "1" if shape.has(Vector2i(x,y)) else "0"
 		
 		return result
 	
 	
 	## Converts the [param binary] to hexadecimal
-	static func binaryToHex(binary:String, no_prefix := false) -> String:
+	static func binary_to_hex(binary: String, no_prefix := false) -> String:
 		if len(binary) >= 64:
-			var start = binaryToHex(binary.left(32))
-			var end = binaryToHex(binary.right(-32), true)
+			var start = binary_to_hex(binary.left(32))
+			var end = binary_to_hex(binary.right(-32), true)
 			if no_prefix:
 				start = start.replace("0x","")
-			#end.replace("0x","")
-			#if not no_prefix: print(start + end)
 			return start + end
-		return ("" if no_prefix else "0x") + String.num_int64(binary.bin_to_int(),16)
+		return ("" if no_prefix else "0x") + String.num_int64(binary.bin_to_int(), 16)
 	
 	
 	## Converts the [param string] (in either [member binary_format] or [member hexadecimal_format]) to a binary list
-	static func binaryOrHexToBooleanList(string:String) -> Array[bool]:
-		var result:Array[bool] = []
+	static func binary_or_hex_to_boolean_list(string:String) -> Array[bool]:
+		var result: Array[bool] = []
 		
 		if string.begins_with("0x"):
 			string = string.trim_prefix("0x")
@@ -1893,15 +1937,15 @@ class Shape extends Resource: ## Class for pattern format changes and manipulati
 	
 	
 	## Converts a binary [param list] to [member universal_format].
-	static func fromBooleanList(list:Array[bool]) -> Array[Vector2i]:
-		var cellsResult = toCells(list)
-		var result:Array[Vector2i]
-		result.assign(cellsResult.keys().filter(func(e): return cellsResult[e] == 1))
+	static func from_boolean_list(list:Array[bool]) -> Array[Vector2i]:
+		var cells_result = to_cells(list)
+		var result: Array[Vector2i]
+		result.assign(cells_result.keys().filter(func(e): return cells_result[e] == 1))
 		return result
 	
 	
 	## Converts a binary [param list] to a [Dictionary] of the coords to the value
-	static func toCells(list:Array[bool]) -> Dictionary:
+	static func to_cells(list: Array[bool]) -> Dictionary:
 		var result = []
 		var gridSize := ceili(sqrt(len(list)))
 		
@@ -1911,91 +1955,94 @@ class Shape extends Resource: ## Class for pattern format changes and manipulati
 				if len(list) == len(result): break
 				result.append(Vector2i(x,y))
 		
-		var dictionaryResult = {}
+		var dictionary_result = {}
 		for i in result:
-			dictionaryResult[i] = 1 if list[result.find(i)] else 0
+			dictionary_result[i] = 1 if list[result.find(i)] else 0
 		
-		return dictionaryResult
+		return dictionary_result
 	
 	
 	## Converts [member universal_format] to [member image_format], [member icon_format], or a custom other image format
-	static func getImageFromList(shapePoints:Array[Vector2i], addOutlines:=true, baseColor:=Color.WHITE, backgroundColor:=Color.TRANSPARENT, outlineColor:=Color.DARK_GRAY, iconRingSize:=0) -> ImageTexture:
-		if shapePoints.is_empty(): return ImageTexture.new()
+	static func get_image_from_list(shape_points: Array[Vector2i], add_outlines := true, base_color := Color.WHITE, background_color := Color.TRANSPARENT, outline_color := Color.DARK_GRAY, icon_ring_size := 0) -> ImageTexture:
+		if shape_points.is_empty(): 
+			return ImageTexture.new()
 		
-		var maxVector = Vector2i(shapePoints.map(func(e): return e.x).max() + 1,shapePoints.map(func(e): return e.y).max() + 1)
-		if addOutlines: maxVector *= 10
+		var max_vector = Vector2i(shape_points.map(func(e): return e.x).max() + 1, shape_points.map(func(e): return e.y).max() + 1)
+		if add_outlines: 
+			max_vector *= 10
 		
-		var image := Image.create_empty(maxVector.x,maxVector.y,false,Image.Format.FORMAT_RGBA8)
+		var image := Image.create_empty(max_vector.x, max_vector.y, false, Image.Format.FORMAT_RGBA8)
 		
-		if addOutlines:
-			for i in shapePoints:
+		if add_outlines:
+			for i in shape_points:
 				for x in range(10):
 					for y in range(10):
-						image.set_pixelv(Vector2i(i*10)+Vector2i(x,y),baseColor if (x < 9) and (y < 9) else outlineColor)
+						image.set_pixelv(Vector2i(i*10)+Vector2i(x,y),base_color if (x < 9) and (y < 9) else outline_color)
 		else:
-			for i in shapePoints:
-				image.set_pixelv(Vector2i(i),baseColor)
+			for i in shape_points:
+				image.set_pixelv(Vector2i(i),base_color)
 		
-		if backgroundColor != Color.TRANSPARENT:
-			var backgroundImage := Image.create_empty(maxVector.x+(iconRingSize*2),maxVector.y+(iconRingSize*2),false,Image.Format.FORMAT_RGBA8)
-			backgroundImage.fill(backgroundColor)
-			var foregroundImage = image.duplicate_deep()
-			backgroundImage.blend_rect(foregroundImage,Rect2i(Vector2i.ZERO,foregroundImage.get_size()),Vector2i(iconRingSize,iconRingSize))
-			image = backgroundImage.duplicate_deep()
+		if background_color != Color.TRANSPARENT:
+			var background_image := Image.create_empty(max_vector.x + (icon_ring_size * 2), max_vector.y + (icon_ring_size * 2), false, Image.Format.FORMAT_RGBA8)
+			background_image.fill(background_color)
+			var foreground_image = image.duplicate_deep()
+			background_image.blend_rect(foreground_image, Rect2i(Vector2i.ZERO, foreground_image.get_size()), Vector2i(icon_ring_size, icon_ring_size))
+			image = background_image.duplicate_deep()
 		
 		return ImageTexture.create_from_image(image)
 	
 	
 	## Decodes an [member image_format] or [member icon_format] to [member universal_format]
-	static func decodeImage(imageTexture:ImageTexture, usingOutlines:=true, baseColor:=Color.WHITE, _backgroundColor:=Color.TRANSPARENT, _outlineColor:=Color.DARK_GRAY, iconRingSize:=0) -> Array[Vector2i]:
-		var image:Image = imageTexture.get_image()
-		var outlineMultiplier = 10 if usingOutlines else 1
-		if image.is_compressed(): image.decompress()
-		var result:Array[Vector2i] = []
+	static func decode_image(image_texture: ImageTexture, using_outlines := true, base_color := Color.WHITE, _background_color := Color.TRANSPARENT, _outline_color := Color.DARK_GRAY, icon_ring_size := 0) -> Array[Vector2i]:
+		var image: Image = image_texture.get_image()
+		var outline_multiplier: int = 10 if using_outlines else 1
+		if image.is_compressed():
+			image.decompress()
+		var result: Array[Vector2i] = []
 		@warning_ignore("integer_division")
-		for x in range(image.get_size().x / outlineMultiplier):
+		for x in range(image.get_size().x / outline_multiplier):
 			@warning_ignore("integer_division")
-			for y in range(image.get_size().y / outlineMultiplier):
-				if image.get_pixel(x * outlineMultiplier + iconRingSize, y * outlineMultiplier + iconRingSize) == baseColor:
-					result.append(Vector2i(x,y))
+			for y in range(image.get_size().y / outline_multiplier):
+				if image.get_pixel(x * outline_multiplier + icon_ring_size, y * outline_multiplier + icon_ring_size) == base_color:
+					result.append(Vector2i(x, y))
 		return result
 	
 	
 	## Returns all rotations and reflections of [param shape]
-	static func allTransformations(shape:Array, translate := false, maxes := Vector2i.ZERO) -> Array[Array]:
-		var possibleShapes:Array[Array] = [shape]
+	static func all_transformations(shape: Array, translate := false, maxes := Vector2i.ZERO) -> Array[Array]:
+		var possible_shapes: Array[Array] = [shape]
 		
 		#Rotations
-		possibleShapes.append(makeStandard(shape.map(func(e): return Vector2i(-e.y,e.x))))
-		possibleShapes.append(makeStandard(shape.map(func(e): return Vector2i(-e.x,-e.y))))
-		possibleShapes.append(makeStandard(shape.map(func(e): return Vector2i(e.y,-e.x))))
+		possible_shapes.append(make_standard(shape.map(func(e): return Vector2i(-e.y,e.x))))
+		possible_shapes.append(make_standard(shape.map(func(e): return Vector2i(-e.x,-e.y))))
+		possible_shapes.append(make_standard(shape.map(func(e): return Vector2i(e.y,-e.x))))
 		
-		for reflectedShape in possibleShapes.duplicate(true):
+		for reflected_shape in possible_shapes.duplicate(true):
 			#Reflections
-			possibleShapes.append(makeStandard(reflectedShape.map(func(e): return Vector2i(-e.x,e.y))))
-			possibleShapes.append(makeStandard(reflectedShape.map(func(e): return Vector2i(e.x,-e.y))))
-			possibleShapes.append(makeStandard(reflectedShape.map(func(e): return Vector2i(-e.x,-e.y))))
+			possible_shapes.append(make_standard(reflected_shape.map(func(e): return Vector2i(-e.x,e.y))))
+			possible_shapes.append(make_standard(reflected_shape.map(func(e): return Vector2i(e.x,-e.y))))
+			possible_shapes.append(make_standard(reflected_shape.map(func(e): return Vector2i(-e.x,-e.y))))
 		
 		if translate:
-			for currentShape in possibleShapes.duplicate(true):
-				possibleShapes.append_array(allTranslations(currentShape,maxes))
+			for current_shape in possible_shapes.duplicate(true):
+				possible_shapes.append_array(all_translations(current_shape, maxes))
 		
-		return possibleShapes
+		return possible_shapes
 	
 	
 	## All positioning of the [param shape] in a rectangle with dimensions [param maxes]
-	static func allTranslations(shape: Array, maxes: Vector2i) -> Array[Array]:
-		if maxes == Vector2i.ZERO: return [shape]
-		if shape.is_empty(): return [[]]
+	static func all_translations(shape: Array, maxes: Vector2i) -> Array[Array]:
+		if maxes == Vector2i.ZERO: 
+			return [shape]
+		if shape.is_empty(): 
+			return [[]]
 		
 		var result: Array[Array] = []
-		var typedShape: Array[Vector2i] = []
-		typedShape.assign(shape)
 		
-		var shapeSize = Vector2i(shape.map(func(e): return e.x).max(),shape.map(func(e): return e.x).min()) + Vector2i.ONE
+		var shape_size = Vector2i(shape.map(func(e): return e.x).max(),shape.map(func(e): return e.x).min()) + Vector2i.ONE
 		
-		for x in range(maxes.x - shapeSize.x):
-			for y in range(maxes.y - shapeSize.y):
+		for x in range(maxes.x - shape_size.x):
+			for y in range(maxes.y - shape_size.y):
 				result.append(shape.map(func(e): return e + Vector2i(x,y)))
 		
 		return result
@@ -2004,7 +2051,7 @@ class Shape extends Resource: ## Class for pattern format changes and manipulati
 	## The side length of a square that could hold the [param pattern] perfectly
 	static func max_size(pattern: Array) -> int:
 		if pattern.is_empty(): return 0
-		pattern = makeStandard(pattern)
+		pattern = make_standard(pattern)
 		return [pattern.map(func(e): return e.x).max(), pattern.map(func(e): return e.y).max()].max()
 
 
@@ -2063,7 +2110,7 @@ class BluePrint extends Resource:
 			var waiting_update := []
 			for i in blueprints_left:
 				@warning_ignore("static_called_on_instance")
-				if Globals.arrayHasAll(met_requirements,i.requirements):
+				if Globals.array_has_all(met_requirements,i.requirements):
 					waiting_update.append(i)
 			for i in waiting_update:
 				result[index].append(i)
@@ -2083,7 +2130,7 @@ class BluePrint extends Resource:
 		var currently_achieved = Globals.blueprints_achieved.map(func(e): return e.target_pattern)
 		if need_all_requirements:
 			@warning_ignore("static_called_on_instance")
-			return Globals.arrayHasAll(currently_achieved, requirements)
+			return Globals.array_has_all(currently_achieved, requirements)
 		else:
 			for i in requirements:
 				if currently_achieved.has(i):
@@ -2101,13 +2148,6 @@ class DuplicateMap extends Resource:
 	var base_shape: String = "BASE_RECT"
 	
 	var cells: Array[Array]
-	#var blueprint_shapes_achieved: Array
-	#
-	#var availibleTools: Array
-	#
-	#var toolShapes: Dictionary[Globals.tools, String]
-	#
-	#var availibleShapes: Array
 	
 	signal popup_triggered(message: String, color: Color)
 	
@@ -2118,16 +2158,16 @@ class DuplicateMap extends Resource:
 	
 	func scan_at_pos(pos: Vector2i) -> void:
 		var result = {}
-		for i in generation_script.getShape(Vector3i(pos.x,0,pos.y),base_shape):
+		for i in generation_script.get_shape(Vector3i(pos.x,0,pos.y),base_shape):
 			result[i] = get_cell(i)
-		checkForShapes(removeExtras(result))
+		check_for_shapes(remove_extras(result))
 	
 	
 	func get_cell(pos: Vector2i) -> int:
 		return cells[pos.x][pos.y]
 	
 	
-	func removeExtras(input: Dictionary) -> Dictionary:
+	func remove_extras(input: Dictionary) -> Dictionary:
 		lastScanned = []
 		var map := AStar2D.new()
 		for coords in input:
@@ -2136,30 +2176,30 @@ class DuplicateMap extends Resource:
 		for coords in input:
 			if input[coords] == 1:
 				lastScanned.append(coords)
-				for i in generation_script.getShape(Vector3(coords.x,0,coords.y),{"type":Globals.types.RECT,"x":3,"y":3}):
+				for i in generation_script.get_shape(Vector3(coords.x,0,coords.y),{"type":Globals.types.RECT,"x":3,"y":3}):
 					if i == coords: continue
 					if not input.has(i): continue
 					if input[i] == 0: continue
 					if map.has_point(input.keys().find(coords)) and map.has_point(input.keys().find(i)):
 						map.connect_points(input.keys().find(coords),input.keys().find(i))
 		
-		lastScanned = Shape.makeStandard(lastScanned)
+		lastScanned = Shape.make_standard(lastScanned)
 		
 		var groups = {}
 		for i in input:
 			if input[i] == 0: continue
-			var connections = generation_script.getAllConnections(map,[],input,i)
+			var connections = generation_script.get_all_connections(map,[],input,i)
 			var add = true
 			for group in groups.values():
 				if generation_script.sorted(group) == generation_script.sorted(connections):
 					add = false
 			if add and not connections.is_empty(): 
-				groups[Vector2i(connections.map(func(e): return e.x).min(),connections.map(func(e): return e.y).min()) + Vector2i(1,1)] = (Shape.makeStandard(generation_script.sorted(connections)))
+				groups[Vector2i(connections.map(func(e): return e.x).min(),connections.map(func(e): return e.y).min()) + Vector2i(1,1)] = (Shape.make_standard(generation_script.sorted(connections)))
 		
 		return groups
 	
 	
-	func checkForShapes(groups: Dictionary, scan := true) -> Array:
+	func check_for_shapes(groups: Dictionary, scan := true) -> Array:
 		var result = []
 		var hasShape = []
 		for group in groups.values().duplicate_deep():
@@ -2167,7 +2207,7 @@ class DuplicateMap extends Resource:
 			for shape in Globals.shapes:
 				if Globals.shapes[shape].has(group) and groups.values().has(group):
 					if scan: 
-						scanShape(groups.find_key(group),shape,group)
+						scan_shape(groups.find_key(group),shape,group)
 					hasShape.append(group)
 					result.append(shape)
 			if hasShape.has(group): 
@@ -2179,28 +2219,28 @@ class DuplicateMap extends Resource:
 		return result
 	
 	
-	func scanShape(pos:Vector2i,shape:String,group:Array) -> void:
-		group = group.map(func(e): return generation_script.vector2to3(e + pos,0))
-		runShape(shape,pos,group)
+	func scan_shape(pos: Vector2i, shape: String, group: Array) -> void:
+		group = group.map(func(e): return generation_script.vector_2_to_3(e + pos, 0))
+		run_shape(shape,pos,group)
 	
 	
-	func runShape(shape: String, _center := Vector2i.ZERO, _group := [], _calledFromArchipelago := false) -> void:
+	func run_shape(shape: String, _center := Vector2i.ZERO, _group := [], _called_from_ap := false) -> void:
 		
 		#if Globals.BLUEPRINT_SHAPES.has(shape):
 			#if not blueprint_shapes_achieved.has(shape):
-				#trigger_popup("No Blueprint for: " + shape, generation_script.popupTypes.BLUEPRINT)
+				#trigger_popup("No Blueprint for: " + shape, generation_script.PopupTypes.BLUEPRINT)
 				#return
 		#
-		#if Globals.tools.keys().has(shape):
-			#if not availibleTools.has(Globals.tools.keys().find(shape) as Globals.tools):
-				#availibleTools.append(Globals.tools.keys().find(shape) as Globals.tools)
-				#toolShapes[(Globals.tools.keys().find(shape) as Globals.tools)] = "NONE"
+		#if Globals.Tools.keys().has(shape):
+			#if not available_tools.has(Globals.Tools.keys().find(shape) as Globals.Tools):
+				#available_tools.append(Globals.Tools.keys().find(shape) as Globals.Tools)
+				#tool_shapes[(Globals.Tools.keys().find(shape) as Globals.Tools)] = "NONE"
 				#
-				#trigger_popup("New Tool: " + shape, generation_script.popupTypes.TOOL)
-		#elif Globals.allToolShapes.has(shape):
-			#if not availibleShapes.has(shape):
-				#availibleShapes.append(shape)
-				#trigger_popup("New Shape: " + shape, generation_script.popupTypes.SHAPE)
+				#trigger_popup("New Tool: " + shape, generation_script.PopupTypes.TOOL)
+		#elif Globals.ALL_TOOL_SHAPES.has(shape):
+			#if not available_shapes.has(shape):
+				#available_shapes.append(shape)
+				#trigger_popup("New Shape: " + shape, generation_script.PopupTypes.SHAPE)
 		#
 		#var is_action := true
 		#
@@ -2219,13 +2259,13 @@ class DuplicateMap extends Resource:
 		#if is_action:
 			#pass
 		
-		if Globals.tools.keys().has(shape):
-			trigger_popup("New Tool: " + shape, generation_script.popupTypes.TOOL)
-		elif Globals.allToolShapes.has(shape):
-			trigger_popup("New Shape: " + shape, generation_script.popupTypes.SHAPE)
-		elif Globals.getActions().has(shape):
-			trigger_popup("Action Triggered: " + shape, generation_script.popupTypes.ACTION)
+		if Globals.Tools.keys().has(shape):
+			trigger_popup("New Tool: " + shape, generation_script.PopupTypes.TOOL)
+		elif Globals.ALL_TOOL_SHAPES.has(shape):
+			trigger_popup("New Shape: " + shape, generation_script.PopupTypes.SHAPE)
+		elif Globals.get_actions().has(shape):
+			trigger_popup("Action Triggered: " + shape, generation_script.PopupTypes.ACTION)
 	
 	
 	func trigger_popup(message: String, type):
-		popup_triggered.emit(message, generation_script.popupColors[type])
+		popup_triggered.emit(message, generation_script.POPUP_COLORS[type])

@@ -51,11 +51,11 @@ func _physics_process(delta: float) -> void:
 	
 	if position.y < -200:
 		if statusReward != null:
-			Globals.playerRef.addStatus(statusReward.status,statusReward.initialTime)
+			Globals.player_ref.addStatus(statusReward.status,statusReward.initialTime)
 		if currencyName != "" and currencyAmount > 0:
-			Globals.gridRef.moreCurrency(currencyName,currencyAmount)
+			Globals.grid_ref.more_currency(currencyName,currencyAmount)
 		
-		Globals.gridRef.runShape("DEFEAT_"+enemyName)
+		Globals.grid_ref.run_shape("DEFEAT_"+enemyName)
 		
 		queue_free()
 	
@@ -67,8 +67,8 @@ func _on_area_3d_body_entered(_body: Node3D) -> void:
 	if i_frames > 0: return
 	i_frames = 3.0
 	@warning_ignore("static_called_on_instance")
-	Globals.playerRef.takeKnockback(knockbackMultiplier, "%s was hit by that " + enemyName, 
-		Globals.arrayHasAny(Globals.knockbacklink_sources, ["Any", "Enemies", enemyName]))
+	Globals.player_ref.take_knockback(knockbackMultiplier, "%s was hit by that " + enemyName, 
+		Globals.array_has_any(Globals.knockbacklink_sources, ["Any", "Enemies", enemyName]))
 
 func paralyze(time:float) -> void:
 	paralyzed = true

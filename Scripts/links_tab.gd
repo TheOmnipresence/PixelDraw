@@ -14,7 +14,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if not Globals.isArchipelago:
+	if not Globals.is_archipelago:
 		disable_all()
 	$KnockbackLinkPanel/VBoxContainer/SliderLabel.text = "Multiplier (%.1f)" % Globals.knockbacklink_multiplier
 
@@ -22,7 +22,7 @@ func _process(_delta: float) -> void:
 func update_info(from_connection := true) -> void:
 	for i in $KnockbackLinkPanel/VBoxContainer/SourcesHeader/VBoxContainer.get_children():
 		i.queue_free()
-	if Globals.isArchipelago:
+	if Globals.is_archipelago:
 		if from_connection:
 			$KnockbackLinkPanel/VBoxContainer/EnabledCheck.button_pressed = not is_zero_approx(Archipelago.conn.slot_data["knockback_link"])
 			$KnockbackLinkPanel/VBoxContainer/AnyCheck.button_pressed = Archipelago.conn.slot_data["knockback_link_sources"].has("Any")
@@ -49,6 +49,9 @@ func update_info(from_connection := true) -> void:
 			$DeathLinkPanel/VBoxContainer/DeathLinkEnabledCheck.button_pressed = Archipelago.is_deathlink()
 			$DeathLinkPanel/VBoxContainer/AmnestyCounter.value = Globals.deathlink_amnesty
 			$DeathLinkPanel/VBoxContainer/GraceCounter.value = Globals.deathlink_grace
+		
+		$KnockbackLinkPanel/VBoxContainer/KnockbackGroup.text = Globals.knockbacklink_group
+		$DeathLinkPanel/VBoxContainer/DeathGroup.text = Archipelago.get_deathlink_group()
 	else:
 		$KnockbackLinkPanel/VBoxContainer/EnabledCheck.button_pressed = false
 		$KnockbackLinkPanel/VBoxContainer/AnyCheck.button_pressed = true
@@ -60,10 +63,11 @@ func update_info(from_connection := true) -> void:
 		$DeathLinkPanel/VBoxContainer/GraceCounter.value = 1
 	
 	disable_all()
-	if Globals.isArchipelago:
+	if Globals.is_archipelago:
 		$KnockbackLinkPanel/VBoxContainer/EnabledCheck.disabled = false
 		if $KnockbackLinkPanel/VBoxContainer/EnabledCheck.button_pressed:
 			$KnockbackLinkPanel/VBoxContainer/AnyCheck.disabled = false
+			$KnockbackLinkPanel/VBoxContainer/KnockbackGroup.editable = true
 			if not $KnockbackLinkPanel/VBoxContainer/AnyCheck.button_pressed:
 				$KnockbackLinkPanel/VBoxContainer/ActionsCheck.disabled = false
 				$KnockbackLinkPanel/VBoxContainer/EnemiesCheck.disabled = false
@@ -72,6 +76,7 @@ func update_info(from_connection := true) -> void:
 		
 		$DeathLinkPanel/VBoxContainer/DeathLinkEnabledCheck.disabled = false
 		if $DeathLinkPanel/VBoxContainer/DeathLinkEnabledCheck.button_pressed:
+			$DeathLinkPanel/VBoxContainer/DeathGroup.editable = true
 			$DeathLinkPanel/VBoxContainer/AmnestyCounter.editable = true
 			$DeathLinkPanel/VBoxContainer/GraceCounter.editable = true
 
@@ -90,10 +95,11 @@ func disable_all(enable_instead := false) -> void:
 	for i in [$KnockbackLinkPanel/VBoxContainer/EnabledCheck, $KnockbackLinkPanel/VBoxContainer/AnyCheck, 
 			$KnockbackLinkPanel/VBoxContainer/ActionsCheck, $KnockbackLinkPanel/VBoxContainer/EnemiesCheck, 
 			$KnockbackLinkPanel/VBoxContainer/AddNew, $DeathLinkPanel/VBoxContainer/DeathLinkEnabledCheck,
-			$DeathLinkPanel/VBoxContainer/AmnestyCounter, $DeathLinkPanel/VBoxContainer/GraceCounter]:
+			$DeathLinkPanel/VBoxContainer/AmnestyCounter, $DeathLinkPanel/VBoxContainer/GraceCounter,
+			$KnockbackLinkPanel/VBoxContainer/KnockbackGroup]:
 		if i is BaseButton:
 			i.disabled = not enable_instead
-		elif i is SpinBox:
+		elif "editable" in i:
 			i.editable = enable_instead
 
 
@@ -124,3 +130,13 @@ func _on_amnesty_counter_value_changed(value: float) -> void:
 
 func _on_grace_counter_value_changed(value: float) -> void:
 	Globals.deathlink_grace = clampi(roundi(value), 0, 20)
+
+
+func _on_knockback_group_text_submitted(new_text: String) -> void:
+	Archipelago.set_tag("KnockbackLink" + Globals.knockbacklink_group, false)
+	Globals.knockbacklink_group = new_text
+	Archipelago.set_tag("KnockbackLink" + Globals.knockbacklink_group)
+
+
+func _on_death_group_text_submitted(new_text: String) -> void:
+	Archipelago.set_deathlink_group(new_text)

@@ -1,7 +1,7 @@
 extends CommandLine
 
 func _ready() -> void:
-	classToScript = {"Globals":Globals,"Player":Globals.playerRef,"Camera":Globals.cameraRef,"GridMap":Globals.gridRef}
+	classToScript = {"Globals":Globals,"Player":Globals.player_ref,"Camera":Globals.camera_ref,"GridMap":Globals.grid_ref}
 	setupClassData(classToScript.duplicate_deep())
 	passableVars = {Globals:["cheatsOn"]}
 

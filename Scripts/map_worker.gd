@@ -32,7 +32,7 @@ func _process(_delta: float) -> void:
 			var size = get_viewport().get_visible_rect().size
 			size /= 9
 			var new_image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
-			for i in duplicate_map.generation_script.getShape(Vector3i(current_pos.x,0,current_pos.y),duplicate_map.base_shape):
+			for i in duplicate_map.generation_script.get_shape(Vector3i(current_pos.x,0,current_pos.y),duplicate_map.base_shape):
 				new_image.set_pixelv(i, Color("009eff80"))
 			$"../ScanOverlay".texture = ImageTexture.create_from_image(new_image)
 	else:

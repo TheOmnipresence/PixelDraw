@@ -13,7 +13,7 @@ class_name ShopScreen extends Control
 
 ## Opens this shop
 func setup() -> void:
-	Globals.cameraRef.get_child(0).get_node("MarginContainer").get_child(0).get_node("TabBar").current_tab = Globals.cameraRef.tabs.MONEY
+	Globals.camera_ref.get_child(0).get_node("MarginContainer").get_child(0).get_node("TabBar").current_tab = Globals.camera_ref.tabs.MONEY
 	visible = true
 	
 	$PanelContainer/MarginContainer/VBoxContainer/Name.text = shop_name
@@ -39,7 +39,7 @@ func get_shop_node(exchange:ShopExchange) -> HBoxContainer:
 	
 	var label = Label.new()
 	label.text = ((str(exchange.first_item.currency_amount) + " ") if exchange.first_item.is_currency else "") + exchange.first_item.item
-	if Globals.isArchipelago:
+	if Globals.is_archipelago:
 		if Archipelago.conn.slot_data["randomize_salesmen"] and not exchange.first_item.is_currency:
 			var loc_name:String
 			loc_name = summoner + "_ITEM_" + str(shop_items.find(exchange) + 1)
@@ -82,19 +82,19 @@ func purchase_item(exchange:ShopExchange,node:HBoxContainer) -> void:
 	if exchange.times_bought >= exchange.purchase_times and not exchange.purchase_times == -1: node.queue_free()
 	
 	if exchange.first_item.is_currency:
-		Globals.gridRef.giveCurrency(exchange.first_item.item,exchange.first_item.currency_amount)
-	elif Archipelago.conn.slot_data["randomize_salesmen"] if Globals.isArchipelago else false:
+		Globals.grid_ref.give_currency(exchange.first_item.item,exchange.first_item.currency_amount)
+	elif Archipelago.conn.slot_data["randomize_salesmen"] if Globals.is_archipelago else false:
 		var loc_name:String
 		loc_name = summoner + "_ITEM_" + str(shop_items.find(exchange) + 1)
 		if exchange.purchase_times > 1:
 			loc_name += "-" + str(exchange.times_bought)
-		Globals.gridRef.sendArchipelagoItem(Globals.ALL_SHOP_ITEMS.find(loc_name) + 4000, loc_name)
+		Globals.grid_ref.send_archipelago_item(Globals.ALL_SHOP_ITEMS.find(loc_name) + 4000, loc_name)
 		
 		if not (exchange.times_bought >= exchange.purchase_times and not exchange.purchase_times == -1):
 			var label = node.get_child(0)
 			Archipelago.conn.scout(Globals.ALL_SHOP_ITEMS.find(loc_name) + 4000 + 1, 2, func(e):set_archipelago_item_name(e,label))
 	else:
-		Globals.gridRef.runShape(exchange.first_item.item)
+		Globals.grid_ref.run_shape(exchange.first_item.item)
 	
 	if exchange.second_item.is_currency:
-		Globals.gridRef.giveCurrency(exchange.second_item.item,-exchange.second_item.currency_amount)
+		Globals.grid_ref.give_currency(exchange.second_item.item,-exchange.second_item.currency_amount)

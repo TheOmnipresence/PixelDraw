@@ -1,4 +1,4 @@
-[gd_resource type="FontVariation" load_steps=4 format=3 uid="uid://by743jyixqnxb"]
+[gd_resource type="FontVariation" format=3 uid="uid://by743jyixqnxb"]
 
 [ext_resource type="FontFile" uid="uid://7itoghsrgvom" path="res://godot_ap/ui/themes/NotoSansSymbols-VariableFont_wght.ttf" id="1_3c6pc"]
 [ext_resource type="FontFile" uid="uid://b7tr0eceg78dk" path="res://godot_ap/ui/themes/NotoSansSymbols2-Regular.ttf" id="2_uivbg"]

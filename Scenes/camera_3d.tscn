@@ -1607,6 +1607,22 @@ popup/item_0/id = 0
 popup/item_1/text = "Windowed"
 popup/item_1/id = 1
 
+[node name="HBoxContainer2" type="HBoxContainer" parent="HUD/MenuTab/PanelContainer/VBoxContainer/HBoxContainer/VBoxContainer" unique_id=803040909]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="HUD/MenuTab/PanelContainer/VBoxContainer/HBoxContainer/VBoxContainer/HBoxContainer2" unique_id=1890321644]
+layout_mode = 2
+text = "UI Scale: "
+
+[node name="UIScale" type="HSlider" parent="HUD/MenuTab/PanelContainer/VBoxContainer/HBoxContainer/VBoxContainer/HBoxContainer2" unique_id=1753887142]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.5
+max_value = 4.0
+step = 0.5
+value = 1.0
+tick_count = 8
+
 [node name="ExitButton" type="Button" parent="HUD/MenuTab/PanelContainer/VBoxContainer" unique_id=719011999]
 layout_mode = 2
 mouse_filter = 1
@@ -2086,6 +2102,7 @@ mouse_filter = 2
 [connection signal="pressed" from="HUD/SetupTab/MinimapContainer/MinimapPanel/VBoxContainer/HBoxContainer/MinimapCopy" to="." method="_on_minimap_copy_pressed"]
 [connection signal="pressed" from="HUD/SetupTab/MinimapContainer/MinimapPanel/VBoxContainer/HBoxContainer/MinimapPin" to="." method="_on_minimap_pin_pressed"]
 [connection signal="item_selected" from="HUD/MenuTab/PanelContainer/VBoxContainer/HBoxContainer/VBoxContainer/HBoxContainer/WindowOption" to="." method="_on_window_option_item_selected"]
+[connection signal="drag_ended" from="HUD/MenuTab/PanelContainer/VBoxContainer/HBoxContainer/VBoxContainer/HBoxContainer2/UIScale" to="." method="_on_ui_scale_drag_ended"]
 [connection signal="pressed" from="HUD/MultiplayerTab/MarginContainer/PanelContainer/VBoxContainer/Host" to="." method="hostMultiplayer"]
 [connection signal="pressed" from="HUD/MultiplayerTab/MarginContainer/PanelContainer/VBoxContainer/HBoxContainer/Join" to="." method="joinMultiplayer"]
 [connection signal="text_submitted" from="HUD/MultiplayerTab/MarginContainer/PanelContainer/VBoxContainer/HBoxContainer/Code" to="." method="joinMultiplayer"]

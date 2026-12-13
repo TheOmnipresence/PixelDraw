@@ -42,6 +42,7 @@ func _ready() -> void:
 	var console: Window = preload("res://godot_ap/ui/ap_console_window.tscn").instantiate()
 	console.borderless = true
 	console.size.y = 130
+	console.hide()
 	#$HUD.texture_filter = texturef
 	console.get_child(0).texture_filter = CanvasItem.TextureFilter.TEXTURE_FILTER_NEAREST
 	console.get_child(0).theme = $HUD.theme.duplicate()
@@ -610,3 +611,11 @@ func _on_type_option_item_selected(_index: int) -> void:
 
 func _on_discovered_option_item_selected(_index: int) -> void:
 	update_search()
+
+
+func _on_ui_scale_drag_ended(value_changed: bool) -> void:
+	if value_changed:
+		var value: float = $HUD/MenuTab/PanelContainer/VBoxContainer/HBoxContainer/VBoxContainer/HBoxContainer2/UIScale.value
+		value = clampf(value, 0.5, 4.0)
+		$HUD/MenuTab/PanelContainer/VBoxContainer/HBoxContainer/VBoxContainer/HBoxContainer2/UIScale.value = value
+		get_tree().root.content_scale_factor = value

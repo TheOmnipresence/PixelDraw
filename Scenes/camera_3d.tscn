@@ -465,6 +465,7 @@ TabBar/constants/h_separation = 4
 TabBar/constants/hover_switch_wait_msec = 500
 TabBar/constants/icon_max_width = 0
 TabBar/constants/outline_size = 0
+TabBar/constants/tab_separation = 8
 TabBar/font_sizes/font_size = 16
 TabBar/icons/close = SubResource("DPITexture_4c1ah")
 TabBar/icons/decrement = SubResource("DPITexture_qm7qd")
@@ -1013,7 +1014,6 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
-theme_override_constants/tab_separation = 0
 current_tab = 0
 tab_count = 13
 tab_0/title = "Setup"
@@ -1029,6 +1029,17 @@ tab_9/title = "Saves"
 tab_10/title = "Blueprints"
 tab_11/title = "Info"
 tab_12/title = "AP Links"
+
+[node name="ColorRect" type="ColorRect" parent="HUD/MarginContainer/HBoxContainer/TabBar" unique_id=31700591]
+z_index = -1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
 
 [node name="Seperator" type="Control" parent="HUD/MarginContainer/HBoxContainer" unique_id=354215064]
 custom_minimum_size = Vector2(185, 0)
